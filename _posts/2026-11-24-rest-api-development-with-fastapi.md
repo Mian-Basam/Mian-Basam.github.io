@@ -13,6 +13,8 @@ In this tutorial, we'll build a complete **REST API for managing books**, and al
 
 <!--more-->
 
+> 📦 **Full source code:** the complete, runnable project for this tutorial is on GitHub at [technical-blog-code/fastapi-books-api](https://github.com/Mian-Basam/technical-blog-code/tree/main/fastapi-books-api).
+
 ## REST in one minute
 
 A REST API exposes **resources** (nouns) at URLs and uses **HTTP methods** (verbs) to act on them:
@@ -274,3 +276,7 @@ This API follows the same structure you'd use in production. To take it further:
 4. Run it alongside its database with [Docker Compose]({% post_url 2026-11-16-docker-compose-explained-with-practical-examples %}).
 
 The patterns here, separate schemas per operation, a repository layer, dependencies for shared logic and tests with overrides, scale from a weekend project to a large codebase without needing to change shape.
+
+---
+
+**Get the code:** clone the [complete project on GitHub](https://github.com/Mian-Basam/technical-blog-code/tree/main/fastapi-books-api) and follow its README to run it locally.

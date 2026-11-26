@@ -15,6 +15,8 @@ In this tutorial, we'll build a small app where a **researcher** agent gathers i
 
 <!--more-->
 
+> 📦 **Full source code:** the complete, runnable project for this tutorial is on GitHub at [technical-blog-code/crewai-research-writer](https://github.com/Mian-Basam/technical-blog-code/tree/main/crewai-research-writer).
+
 ## Core concepts
 
 CrewAI has four building blocks:
@@ -187,3 +189,7 @@ Add `editor` and `editing_task` to the crew's lists, and you have a three-stage 
 Multi-agent setups shine when a job naturally breaks into stages with different skills, such as research, drafting and review, or triage, investigation and reporting. For a single, well-defined transformation (summarize this, translate that), a single well-written prompt is simpler, cheaper and faster.
 
 CrewAI makes the multi-agent case easy to try. Start with two agents, get the handoff working, then add roles only when you can point to a quality problem they solve.
+
+---
+
+**Get the code:** clone the [complete project on GitHub](https://github.com/Mian-Basam/technical-blog-code/tree/main/crewai-research-writer) and follow its README to run it locally.

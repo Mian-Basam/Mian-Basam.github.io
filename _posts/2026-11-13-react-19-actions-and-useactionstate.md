@@ -13,6 +13,8 @@ React 19 introduces **Actions**, a built-in way to handle async mutations, along
 
 <!--more-->
 
+> 📦 **Full source code:** the complete, runnable project for this tutorial is on GitHub at [technical-blog-code/react19-actions-demo](https://github.com/Mian-Basam/technical-blog-code/tree/main/react19-actions-demo).
+
 ## The "before" version
 
 Here's a typical newsletter signup form written the pre-React 19 way:
@@ -235,3 +237,7 @@ No API route, no `fetch`, and the form even works before JavaScript loads (progr
 | `useOptimistic` | `react` | Showing the expected result before the server confirms |
 
 Actions don't add new capabilities so much as remove repetition. The mental model shifts from "manage loading, error and data state by hand" to "write a function that returns the next state, and let React handle the rest."
+
+---
+
+**Get the code:** clone the [complete project on GitHub](https://github.com/Mian-Basam/technical-blog-code/tree/main/react19-actions-demo) and follow its README to run it locally.

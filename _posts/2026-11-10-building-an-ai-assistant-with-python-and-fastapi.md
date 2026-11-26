@@ -18,6 +18,8 @@ In this tutorial, we'll build exactly that with **FastAPI** and the **OpenAI Pyt
 
 <!--more-->
 
+> 📦 **Full source code:** the complete, runnable project for this tutorial is on GitHub at [technical-blog-code/fastapi-ai-assistant](https://github.com/Mian-Basam/technical-blog-code/tree/main/fastapi-ai-assistant).
+
 ## Project setup
 
 Create a virtual environment and install the dependencies:
@@ -235,3 +237,7 @@ You now have a solid foundation. Natural next steps:
 5. **Containerize** it with Docker; see my post on [Docker Compose]({% post_url 2026-11-16-docker-compose-explained-with-practical-examples %}).
 
 The key idea to take away: the model is only one part of an AI assistant. The API design, memory management and failure handling around it are what make it usable in production.
+
+---
+
+**Get the code:** clone the [complete project on GitHub](https://github.com/Mian-Basam/technical-blog-code/tree/main/fastapi-ai-assistant) and follow its README to run it locally.

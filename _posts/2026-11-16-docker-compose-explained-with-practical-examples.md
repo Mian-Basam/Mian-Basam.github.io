@@ -13,6 +13,8 @@ Running one container with `docker run` is easy. Running an API, a database, a c
 
 <!--more-->
 
+> 📦 **Full source code:** the complete, runnable project for this tutorial is on GitHub at [technical-blog-code/docker-compose-demo](https://github.com/Mian-Basam/technical-blog-code/tree/main/docker-compose-demo).
+
 ## The application
 
 We'll run a small Python web API that:
@@ -242,3 +244,7 @@ docker compose -f compose.yaml up -d
 - Use **profiles** for optional services.
 
 Once your app runs cleanly in Compose, you're most of the way to deploying it, whether that's on a single VM or translated into Kubernetes manifests later.
+
+---
+
+**Get the code:** clone the [complete project on GitHub](https://github.com/Mian-Basam/technical-blog-code/tree/main/docker-compose-demo) and follow its README to run it locally.
