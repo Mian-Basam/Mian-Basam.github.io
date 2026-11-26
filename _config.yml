@@ -1,0 +1,26 @@
+title: Mian Basam Ahmad
+description: >-
+  Technical writing on AI, Python, React and Next.js, Docker and DevOps, and
+  software engineering, by a software engineer and former CS lecturer.
+author: Mian Basam Ahmad
+url: "https://mian-basam.github.io"
+baseurl: ""
+
+theme: minima
+plugins:
+  - jekyll-feed
+  - jekyll-seo-tag
+  - jekyll-sitemap
+
+permalink: /blog/:title/
+show_excerpts: true
+
+github_username: Mian-Basam
+linkedin_username: mian-basam-ahmad-68b997147
+
+header_pages:
+  - categories.md
+  - about.md
+
+exclude:
+  - README.md
