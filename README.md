@@ -1,4 +1,20 @@
-# Technical Blog: Mian Basam Ahmad
+<div align="center">
+
+# Mian Basam Ahmad: Technical Blog
+
+### Code-first tutorials on AI, Python, React/Next.js, Docker and software engineering
+
+![Jekyll](https://img.shields.io/badge/Jekyll-Minima-CC0000?style=for-the-badge&logo=jekyll&logoColor=white)
+![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-Live-222222?style=for-the-badge&logo=githubpages&logoColor=white)
+![Topics](https://img.shields.io/badge/Topics-AI_%C2%B7_Python_%C2%B7_DevOps-0EA5E9?style=for-the-badge)
+
+<p><a href="https://mian-basam.github.io"><b>Read the blog →</b></a></p>
+
+</div>
+
+---
+
+## Overview
 
 Source for **https://mian-basam.github.io**, a technical writing portfolio built with Jekyll (Minima theme) and hosted on GitHub Pages.
 
@@ -22,3 +38,15 @@ Your content here.
 Commit to `main`; GitHub Pages rebuilds the site in a minute or two.
 
 Categories in use: Artificial Intelligence, Python Development, React and Next.js, Docker and DevOps, Software Engineering.
+
+---
+
+<div align="center">
+
+**Built by [Mian Basam Ahmad](https://github.com/Mian-Basam)** · Software Engineer & Tech Lead
+
+[![Blog](https://img.shields.io/badge/Blog-mian--basam.github.io-222222?style=flat-square&logo=githubpages&logoColor=white)](https://mian-basam.github.io) [![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/mian-basam-ahmad-68b997147/) [![GitHub](https://img.shields.io/badge/GitHub-Mian--Basam-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/Mian-Basam)
+
+<sub>If this project helped you, consider giving it a ⭐</sub>
+
+</div>
