@@ -37,7 +37,15 @@ Your content here.
 
 Commit to `main`; GitHub Pages rebuilds the site in a minute or two.
 
-Categories in use: Artificial Intelligence, Python Development, React and Next.js, Docker and DevOps, Software Engineering.
+Categories in use: Artificial Intelligence, Machine Learning, Python Development, React and Next.js, Docker and DevOps, Software Engineering, Career Growth.
+
+### Series posts
+
+Add `series: <key>` to a post's front matter, where `<key>` is defined in `_data/series.yml` (title, tagline, description, hub URL, sections). Parts are ordered by `date`, so give each part a distinct time. The series hub lives in `series/<key>.md` with `layout: series`.
+
+## Theme
+
+A custom theme on top of Minima: `_layouts/`, `_includes/`, `assets/css/site.css` and `assets/js/site.js`. It adds light/dark mode, post cards with topic filters, series hub pages with progress navigation, an auto-built table of contents, callout styling for **Key idea / Watch out / Picture it / Try it** blockquotes, formula blocks, copy buttons on code, and client-side search (`/search/`, backed by `search.json`).
 
 ---
 

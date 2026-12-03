@@ -24,3 +24,5 @@ header_pages:
 
 exclude:
   - README.md
+
+excerpt_separator: "<!--more-->"
