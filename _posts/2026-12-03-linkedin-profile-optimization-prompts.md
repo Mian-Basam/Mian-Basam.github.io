@@ -19,6 +19,32 @@ Below is the set of prompts I use. They share one **Context Block** so every ans
 2. Paste the Context Block above any prompt below, then send it to Claude.
 3. Recommended order: **1 → 2 → 5 → 3 → 6 → 7 → 4**.
 
+<div class="prompt-flow" style="margin:1.5em 0;padding:16px;border:1px solid #e5e7eb;border-radius:12px;background:#f9fafb;font-family:inherit;">
+<div style="font-weight:600;font-size:15px;margin-bottom:10px;color:#111827;">The workflow at a glance</div>
+<div style="text-align:center;padding:8px 12px;border-radius:8px;background:#111827;color:#fff;font-size:14px;margin-bottom:6px;">MY CONTEXT block</div>
+<div style="text-align:center;color:#6b7280;font-size:13px;margin-bottom:8px;">pasted above every prompt &#8595;</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;">
+<div style="border:2px solid #2563eb;border-radius:10px;background:#fff;padding:8px;">
+<div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#2563eb;margin-bottom:6px;">Step 1 · Diagnose</div>
+<div style="font-size:13px;color:#111827;background:#2563eb14;border-left:3px solid #2563eb;padding:4px 6px;margin:4px 0;border-radius:4px;">1 · Full Profile Audit</div>
+<div style="font-size:13px;color:#111827;background:#2563eb14;border-left:3px solid #2563eb;padding:4px 6px;margin:4px 0;border-radius:4px;">2 · Keyword Optimization</div>
+</div>
+<div style="border:2px solid #7c3aed;border-radius:10px;background:#fff;padding:8px;">
+<div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#7c3aed;margin-bottom:6px;">Step 2 · Position</div>
+<div style="font-size:13px;color:#111827;background:#7c3aed14;border-left:3px solid #7c3aed;padding:4px 6px;margin:4px 0;border-radius:4px;">5 · Headline</div>
+<div style="font-size:13px;color:#111827;background:#7c3aed14;border-left:3px solid #7c3aed;padding:4px 6px;margin:4px 0;border-radius:4px;">3 · Unique Value Proposition</div>
+</div>
+<div style="border:2px solid #059669;border-radius:10px;background:#fff;padding:8px;">
+<div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#059669;margin-bottom:6px;">Step 3 · Write</div>
+<div style="font-size:13px;color:#111827;background:#05966914;border-left:3px solid #059669;padding:4px 6px;margin:4px 0;border-radius:4px;">6 · About Section</div>
+<div style="font-size:13px;color:#111827;background:#05966914;border-left:3px solid #059669;padding:4px 6px;margin:4px 0;border-radius:4px;">7 · Experience Section</div>
+</div>
+<div style="border:2px solid #d97706;border-radius:10px;background:#fff;padding:8px;">
+<div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#d97706;margin-bottom:6px;">Step 4 · Speak</div>
+<div style="font-size:13px;color:#111827;background:#d9770614;border-left:3px solid #d97706;padding:4px 6px;margin:4px 0;border-radius:4px;">4 · 30-Second Pitch</div>
+</div>
+</div></div>
+
 ## Step 0: Context Block (paste above every prompt)
 
 ```
