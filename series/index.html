@@ -1,0 +1,22 @@
+---
+layout: page
+title: Series
+lead: Multi-part guides that take a topic from zero to working code, one small step at a time.
+permalink: /series/
+---
+<div class="series-index">
+{%- for s in site.data.series -%}
+{%- assign key = s[0] -%}
+{%- assign sd = s[1] -%}
+{%- assign sp = site.posts | where: "series", key | sort: "date" -%}
+  <a class="featured-card" href="{{ sd.url | relative_url }}">
+    <div class="featured-text">
+      <span class="pill pill-series">{{ sd.category }} · {{ sp.size }} parts</span>
+      <h2>{{ sd.title }}</h2>
+      <p>{{ sd.tagline }}</p>
+      <span class="btn">View all parts <span aria-hidden="true">→</span></span>
+    </div>
+    <div class="featured-img"><img src="{{ sd.image | relative_url }}" alt="" loading="lazy"></div>
+  </a>
+{%- endfor -%}
+</div>
