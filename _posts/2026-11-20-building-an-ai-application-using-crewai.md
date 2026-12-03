@@ -147,6 +147,8 @@ writing_task = Task(
 ```
 
 > **In plain English:** "Researcher: find 5 to 8 facts about the topic, each with its source. Writer: use those facts to write a 600 to 900 word beginner-friendly post, and save it to `output/post.md`."
+>
+> **Markdown** is a simple way to format text with symbols, like `# Title` for a heading and `**bold**` for bold text. It's what this blog is written in.
 
 <!-- -->
 

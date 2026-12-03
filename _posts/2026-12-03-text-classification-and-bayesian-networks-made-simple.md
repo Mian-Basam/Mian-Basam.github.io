@@ -84,6 +84,11 @@ Don't let the symbols scare you. Let's read them one at a time.
 
 <!-- -->
 
+> **New word: ŷ and xⱼ**
+> **ŷ** (say "y-hat") is the model's **guess** for the class. **x₁, x₂, x₃, …** are the clues, for example the words of a message, and **xⱼ** just means "clue number j". So P(xⱼ \| c) is "how likely is this word, if the message is in class c?"
+
+<!-- -->
+
 > **In plain English:** For each class (spam, normal), start with how common it is, then multiply in how typical each word is for that class. The class with the biggest result wins. **argmax** just means "the one that gives the biggest value", and **Π** means "multiply all of these together".
 
 Training this model is nothing more than **counting** words. But counting has one weakness: if a word was never seen in a class, its count is zero, and multiplying by zero wipes out everything. Fixing that is Part 6.
@@ -120,6 +125,8 @@ If you want to run the code, install these free libraries with one command:
 pip install numpy pandas scikit-learn matplotlib pgmpy
 ```
 {% endraw %}
+
+> **In plain English:** Type this into a **terminal** (Command Prompt or PowerShell on Windows, Terminal on Mac). `pip` is Python's tool for installing libraries (ready-made code). **numpy** and **pandas** handle numbers and tables, **scikit-learn** is the most popular machine learning library for Python, **matplotlib** draws charts, and **pgmpy** builds Bayesian networks.
 
 pgmpy 1.0 and later needs Python 3.10 or newer. Any editor works: VS Code, Jupyter Notebook or Spyder.
 
@@ -191,7 +198,7 @@ P(traffic jam | you are late) = 0.603
 ```
 {% endraw %}
 
-The first two lines show a tiny spam filter at work. The last line says: if you are late, there is about a **60%** chance there was a traffic jam, up from **20%** before you knew you were late. By Part 10 you'll be able to compute that 0.603 by hand.
+The first two lines show a tiny spam filter at work (**ham** is the usual nickname for a normal, non-spam message). The last line says: if you are late, there is about a **60%** chance there was a traffic jam, up from **20%** before you knew you were late. By Part 10 you'll be able to compute that 0.603 by hand.
 
 ---
 

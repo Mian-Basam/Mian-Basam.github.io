@@ -54,7 +54,7 @@ Each node only depends on its own parents. Once you know the parents, nothing fu
 
 <!-- -->
 
-> **In plain English:** The probability of any full combination = multiply together, for each node, "the probability of this node's value, given its parents' values". (Π means "multiply all of these".) The giant table from Part 9 becomes a product of small tables.
+> **In plain English:** X₁, X₂, …, Xₙ are simply our variables (here: O, T and L). The probability of any full combination = multiply together, for each node, "the probability of this node's value, given its parents' values". (Π means "multiply all of these".) The giant table from Part 9 becomes a product of small tables.
 
 ## An easy example: late to class
 

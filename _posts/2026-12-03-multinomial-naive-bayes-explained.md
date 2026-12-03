@@ -87,7 +87,7 @@ To classify a new message, the model computes a **score** for every class and pi
 
 > ŷ = argmax over c of [ log P(c) + Σ over words in the message of count(w) · log P(w \| c) ]
 
-That looks scary, so here it is in plain steps:
+That looks scary, so let's read it slowly. **ŷ** (say "y-hat") just means "the class we predict". Here is the rest in plain steps:
 
 > **In plain English:**
 >

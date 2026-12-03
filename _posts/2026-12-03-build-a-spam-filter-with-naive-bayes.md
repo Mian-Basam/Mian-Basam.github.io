@@ -75,8 +75,8 @@ Multiply everything for each class:
 
 > **Example:**
 >
-> - spam: 0.5 × 0.0426 × 0.0532 × 0.0426 = **4.82 × 10⁻⁵**
-> - normal: 0.5 × 0.0111 × 0.0111 × 0.0111 = **6.86 × 10⁻⁷**
+> - spam: 0.5 × 0.0426 × 0.0532 × 0.0426 = **4.82 × 10⁻⁵** (that is 0.0000482)
+> - normal: 0.5 × 0.0111 × 0.0111 × 0.0111 = **6.86 × 10⁻⁷** (that is 0.000000686)
 >
 > Divide by the total: P(spam) = 4.82 × 10⁻⁵ / (4.82 × 10⁻⁵ + 6.86 × 10⁻⁷) = **0.986**, so **98.6% spam**.
 
@@ -88,6 +88,11 @@ To know if a model is good, we must test it on messages it hasn't trained on. Bu
 
 > **New word: Cross-validation**
 > A fair way to test with little data. Split the data into 4 groups. Train on 3 groups (12 messages) and test on the 4th (4 messages). Repeat 4 times, so every message gets tested once, then average the results. This is called **4-fold cross-validation**.
+
+<!-- -->
+
+> **New word: Accuracy**
+> The fraction of messages the model labels correctly. 15 right out of 16 gives 15 / 16 = 0.9375 ≈ **0.94**, or 94%.
 
 Result: **0.94 accuracy**, meaning 15 of the 16 messages were classified correctly.
 

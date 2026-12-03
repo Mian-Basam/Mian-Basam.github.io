@@ -34,6 +34,11 @@ Probabilities are numbers between 0 and 1. Multiply two of them and the result g
 
 That number is perfectly fine in maths. But a computer stores decimals in a fixed amount of memory, and the smallest positive number a normal computer number (a "64-bit float") can hold is about **5 × 10⁻³²⁴**. Anything smaller gets rounded to **exactly 0**.
 
+> **New word: Scientific notation (10⁻³ and friends)**
+> A short way to write very small (or very big) numbers. 10⁻³ means 0.001: the 1 sits in the **3rd** place after the decimal point. So 10⁻¹⁵⁰⁰ has its 1 in the 1,500th place, and 5 × 10⁻³²⁴ is 0.000…0005 with the 5 in the 324th place.
+
+<!-- -->
+
 > **New word: Underflow**
 > When a number becomes too small for the computer to store, so it is silently replaced by 0.
 
@@ -91,7 +96,7 @@ The log is an **increasing** function: if a is bigger than b, then log a is bigg
 
 ## Bonus: getting percentages back (the log-sum-exp trick)
 
-Sometimes you want a real probability, like "this message is 91% spam". The opposite of log is **exp**, so you'd think you could just compute exp(−3453.9). But that underflows to 0 again!
+Sometimes you want a real probability, like "this message is 91% spam". The opposite of log is **exp** (exp(x) means e raised to the power x, where e ≈ 2.718; it undoes ln, so exp(ln 5) = 5), so you'd think you could just compute exp(−3453.9). But that underflows to 0 again!
 
 The standard trick is to **subtract the largest log score first**:
 

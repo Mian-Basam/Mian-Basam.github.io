@@ -75,6 +75,13 @@ CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 ## Step 1: The smallest useful Compose file
 
+> **New word: YAML**
+> The simple text format Compose files are written in. It uses `name: value` pairs, and **indentation (spaces) shows what belongs to what**. A list item starts with `-`.
+
+<!-- -->
+
+> **Watch out:** In YAML, spaces matter. Use spaces (not tabs), and keep items that belong together lined up at the same indentation.
+
 ```yaml
 # compose.yaml
 services:

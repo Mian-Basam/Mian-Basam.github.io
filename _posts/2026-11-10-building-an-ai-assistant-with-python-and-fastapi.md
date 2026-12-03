@@ -113,6 +113,9 @@ If `OPENAI_API_KEY` is missing, the app refuses to start and shows a clear error
 
 ## Step 2: Describe what goes in and what comes out
 
+> **New word: JSON**
+> A simple text format for sending data between programs. It looks like a Python dictionary: `{"session_id": "demo", "message": "Hello!"}`.
+
 FastAPI uses small Pydantic "models" (here, simple classes) to describe the data each endpoint accepts and returns. It then checks incoming data automatically.
 
 ```python
@@ -213,7 +216,7 @@ async def chat(req: ChatRequest) -> ChatResponse:
 >
 > 1. Build the message list (system prompt + history + new message).
 > 2. Send it to the AI model.
-> 3. If the AI service fails, log the real error for us, and send the user a polite message instead (error code 502).
+> 3. If the AI service fails, log the real error for us, and send the user a polite message instead (error code 502, which means "the service behind me failed").
 > 4. Save the reply to memory and send it back.
 
 Start the server:
@@ -223,6 +226,8 @@ uvicorn main:app --reload
 ```
 
 (`--reload` restarts the server automatically whenever you save a file.)
+
+Your API is now running at `http://localhost:8000`. **localhost** means "this computer", and **8000** is the **port**: think of it as the door number the server listens at.
 
 Now try a two-message conversation. `curl` is a command-line tool that sends web requests:
 

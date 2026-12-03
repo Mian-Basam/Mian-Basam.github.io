@@ -233,9 +233,12 @@ function handleDelete() {
 }
 ```
 
-> **Example:** Clicking "Delete" runs `handleDelete`. While `deleteItem` is running, `isPending` is `true`, so you could grey out the button.
+> **Example:** Clicking "Delete" runs `handleDelete`. While `deleteItem` is running, `isPending` is `true`, so you could grey out the button. Afterwards, `router.refresh()` reloads the page's data so the deleted item disappears.
 
 ## Actions with Next.js Server Actions
+
+> **New word: Next.js**
+> A popular framework built on top of React for making full websites. Its **App Router** is the modern way of organising pages in a Next.js project.
 
 In Next.js (App Router), a function file marked with `"use server"` runs **on the server**, but you can hand it straight to `useActionState` from your form:
 

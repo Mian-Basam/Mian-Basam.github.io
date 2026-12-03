@@ -126,7 +126,7 @@ Do the same for every message and stack the rows. You get a table, also called a
 A real vocabulary can have tens of thousands of words, but one message uses only a handful of them. So almost every number in a row is 0.
 
 > **New word: Sparse**
-> A list of numbers that is mostly zeros is called sparse. Python's scikit-learn library stores these cleverly by remembering only the non-zero numbers, which saves a lot of memory.
+> A list of numbers that is mostly zeros is called sparse. **scikit-learn** (the most popular free machine learning library for Python) stores these cleverly by remembering only the non-zero numbers, which saves a lot of memory.
 
 <!-- -->
 

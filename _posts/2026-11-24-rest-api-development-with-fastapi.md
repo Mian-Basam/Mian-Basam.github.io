@@ -38,7 +38,7 @@ In this tutorial we'll build a complete **API for managing a list of books**, on
 ## REST in one minute
 
 > **New word: REST**
-> A popular, simple style for designing web APIs. Your data is organised as **resources** (nouns, like "books"), and you act on them with standard **HTTP methods** (verbs).
+> A popular, simple style for designing web APIs. Your data is organised as **resources** (nouns, like "books"), and you act on them with standard **HTTP methods** (verbs). **HTTP** is the language browsers and servers use to talk to each other on the web.
 
 | Method (verb) | URL | What it does | Success code |
 |---|---|---|---|
@@ -263,7 +263,7 @@ The `/docs` page lists every endpoint and lets you try each one with a "Try it o
 
 ## Step 5: Try it
 
-`curl` is a command-line tool for sending web requests. Here we add a book, search for it, change its year, delete it, then check it's really gone:
+`curl` is a command-line tool for sending web requests. Here we add a book, search for it, change its year, delete it, then check it's really gone. In `/books?author=martin&limit=5`, everything after `?` is a **query parameter**: extra options for the request, here "only books by Martin, at most 5".
 
 ```bash
 curl -s -X POST localhost:8000/books -H "Content-Type: application/json" \
@@ -334,7 +334,7 @@ def test_missing_book_returns_404(client):
     assert client.delete("/books/999").status_code == 404
 ```
 
-> **In plain English:** The four tests check that: adding then fetching a book works; bad data is rejected with 422; `PATCH` only changes the fields you send; and missing books return 404.
+> **In plain English:** `@pytest.fixture` marks a helper that prepares something for each test, here a fresh `client` with an empty repository. Each `test_...` function is one test, and `assert` means "this must be true, otherwise the test fails". The four tests check that: adding then fetching a book works; bad data is rejected with 422; `PATCH` only changes the fields you send; and missing books return 404.
 
 Run all the tests:
 

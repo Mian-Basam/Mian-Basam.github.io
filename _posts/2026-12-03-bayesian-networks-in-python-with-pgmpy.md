@@ -309,6 +309,13 @@ CPT for Late learned from 20000 simulated days:
 ```
 {% endraw %}
 
+> **In plain English:** How to read the output:
+>
+> - The first table is the Wet CPT, laid out exactly as in the picture above.
+> - `phi(Rain)` is pgmpy's name for an **answer table**. Rain(1) = 0.3577 means P(Rain = yes \| Wet = yes) ≈ **0.358**, the same as our hand calculation in Part 11.
+> - The comparison table puts every pgmpy answer next to our hand answer; `OK` means they match.
+> - The last block shows the tables pgmpy **learned** from 20,000 simulated days, next to the true values.
+
 ---
 
 **Series: Text Classification and Bayesian Networks, Made Simple**

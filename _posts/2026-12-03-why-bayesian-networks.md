@@ -87,6 +87,9 @@ If every variable has **at most 2 arrows** pointing into it, each circle needs a
 
 You've been using a Bayesian network since Part 4 without knowing it.
 
+> **New word: Feature**
+> One piece of information the model looks at, such as "does the word 'free' appear?". In Naive Bayes for text, each word in the vocabulary is a feature.
+
 ![Naive Bayes vs a general Bayesian network]({{ "/assets/images/text-classification-bayesian-networks/09-nb-vs-bn.png" | relative_url }})
 *Left: Naive Bayes has one arrow from the class to each feature, and no links between features. Right: a general Bayesian network can have any sensible arrows.*
 

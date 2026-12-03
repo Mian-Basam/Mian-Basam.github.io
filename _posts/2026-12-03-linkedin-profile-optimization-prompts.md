@@ -19,6 +19,11 @@ Below are the seven prompts I use, explained step by step. They all share one **
 
 ## A few words first
 
+> **New word: Profile sections**
+> A LinkedIn profile has a few main parts: the **Headline** (the line under your name), the **About** section (your short story), **Experience** (your jobs), **Skills**, and **Featured** (posts or projects you pin to the top).
+
+<!-- -->
+
 > **New word: Prompt**
 > The message or instructions you type into an AI assistant. A good prompt says **who the AI should act as**, **what you want**, and **the rules to follow**.
 

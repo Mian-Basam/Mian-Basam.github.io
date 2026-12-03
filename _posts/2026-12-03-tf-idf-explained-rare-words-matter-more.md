@@ -45,6 +45,144 @@ TF-IDF is exactly those two ideas multiplied together.
 > **New word: Inverse document frequency (IDF)**
 > A score that is **big for rare words and small for common words**, measured across **all** messages.
 
+## TF (term frequency), step by step
+
+TF answers one simple question: **how many times does this word appear in this one message?**
+
+> tf(w, message) = number of times the word w appears in the message
+
+<!-- -->
+
+> **Picture it:** You're reading a friend's text message. If they write "sorry" four times, you can tell the message is mostly an apology. Words that are **repeated** usually tell you what the message is about. TF measures exactly that.
+
+### TF example 1: Counting TF by hand
+
+Message: **"free money free money free"**
+
+1. Cut it into words: free, money, free, money, free (5 words).
+2. Count each different word:
+
+> **Example:**
+>
+> | Word | Appears | TF |
+> |---|---|---|
+> | free | free, ·, free, ·, free | **3** |
+> | money | ·, money, ·, money, · | **2** |
+
+So tf(free) = 3 and tf(money) = 2. "free" is the main topic of this message.
+
+> **Key idea:** TF looks at **one message only**. It doesn't care about any other message. (That's IDF's job, below.)
+
+### TF example 2: TF in our four messages
+
+Look back at the four messages above. In every one of them, each word appears **just once**:
+
+- Message 1, "win a free phone now": tf(win) = tf(free) = tf(phone) = tf(now) = **1**
+- Message 3, "pizza party at home tonight": every word has tf = **1**
+
+When all TFs are 1, TF can't tell the words apart, so the whole job of picking the important words falls on IDF. That's why the worked example below is mostly about IDF, and why TF-IDF example 3 further down uses messages with repeated words.
+
+### TF example 3: A problem with raw counts: long messages
+
+Raw counts favour long messages. Compare:
+
+- A short message: **"free money"** (2 words). "free" appears 1 time.
+- A long 21-word email about lunch and a meeting that mentions "free" once.
+
+Both get tf(free) = 1. But in the short message, "free" is half of everything said; in the email it's a tiny detail. One fix is to divide by the message length:
+
+> relative tf = (times the word appears) / (total words in the message)
+
+<!-- -->
+
+> **Example:**
+>
+> | Message | Count of "free" | Total words | Relative TF |
+> |---|---|---|---|
+> | "free money" | 1 | 2 | 1 / 2 = **0.50** |
+> | the 21-word email | 1 | 21 | 1 / 21 = **0.05** |
+
+Now the short message, where "free" really matters, scores 10 times higher.
+
+> **In plain English:** scikit-learn doesn't divide by length here. It uses raw counts and fixes the length problem in a different way, at the very end, by **scaling each row to length 1** (you'll see this step below). Both approaches aim at the same goal: long messages shouldn't win just for being long.
+
+### TF example 4: Does 10 times mean 10 times more important?
+
+If a word appears 10 times, is it really 10 times more important than a word that appears once? Usually not. A common fix is to "soften" big counts with a log:
+
+> log-scaled tf = 1 + ln(count)
+
+<!-- -->
+
+> **Example:**
+>
+> | Count | 1 + ln(count) |
+> |---|---|
+> | 1 | 1 + 0 = **1.000** |
+> | 2 | 1 + 0.693 = **1.693** |
+> | 3 | 1 + 1.099 = **2.099** |
+> | 10 | 1 + 2.303 = **3.303** |
+
+Going from 1 to 10 repeats now only raises the score from 1 to about 3.3. In scikit-learn, you switch this on with `TfidfVectorizer(sublinear_tf=True)`.
+
+### The three kinds of TF side by side
+
+| Kind | Formula | "free" in "free money free money free" | Used when |
+|---|---|---|---|
+| Raw count | count | **3** | The default (textbook and scikit-learn) |
+| Relative | count / total words | 3 / 5 = **0.6** | Messages have very different lengths |
+| Log-scaled | 1 + ln(count) | 1 + ln 3 = **2.099** | Some words repeat a lot |
+
+> **Watch out:** In the rest of this post, TF means the **raw count**, as in the textbook and scikit-learn's default.
+
+<!-- -->
+
+> **Quick check:** What is the raw TF and the relative TF of "pizza" in "pizza pizza party"? *(Raw TF = 2. Relative TF = 2 / 3 = 0.667.)*
+
+#### Check the TF numbers in Python
+
+```python
+import math
+from collections import Counter
+from sklearn.feature_extraction.text import TfidfVectorizer
+
+# 1. Raw term frequency = how many times each word appears in ONE message
+msg = "free money free money free"
+print("raw tf:", dict(Counter(msg.split())))
+
+# 2. Relative tf = count / total words (fair for short vs long messages)
+short = "free money"
+long_ = "hi team the free lunch is today and the meeting is moved to room four see you all there thanks bye"
+for m in [short, long_]:
+    words = m.split()
+    print(f"{len(words):2} words -> tf(free) = {words.count('free')}/{len(words)} = {words.count('free') / len(words):.2f}")
+
+# 3. Log-scaled tf = 1 + ln(count): 10 repeats are not 10x as important
+for c in [1, 2, 3, 10]:
+    print(f"count {c:2} -> 1 + ln({c}) = {1 + math.log(c):.3f}")
+
+# 4. scikit-learn: raw counts by default, log-scaled with sublinear_tf=True (no idf, no scaling)
+for sub in [False, True]:
+    v = TfidfVectorizer(use_idf=False, norm=None, sublinear_tf=sub).fit([msg])
+    print("sublinear_tf =", sub, {str(w): round(float(x), 3) for w, x in zip(v.get_feature_names_out(), v.transform([msg]).toarray()[0])})
+```
+
+**Output:**
+
+```text
+raw tf: {'free': 3, 'money': 2}
+ 2 words -> tf(free) = 1/2 = 0.50
+21 words -> tf(free) = 1/21 = 0.05
+count  1 -> 1 + ln(1) = 1.000
+count  2 -> 1 + ln(2) = 1.693
+count  3 -> 1 + ln(3) = 2.099
+count 10 -> 1 + ln(10) = 3.303
+sublinear_tf = False {'free': 3.0, 'money': 2.0}
+sublinear_tf = True {'free': 2.099, 'money': 1.693}
+```
+
+## IDF (inverse document frequency), step by step
+
 The IDF formula is:
 
 > idf(w) = ln( N / df(w) )
@@ -66,7 +204,7 @@ The IDF formula is:
 ![IDF curve]({{ "/assets/images/text-classification-bayesian-networks/03-idf-curve.png" | relative_url }})
 *The rarer the word (left), the bigger its IDF weight. The dashed line is scikit-learn's slightly smoothed version.*
 
-## A worked example, step by step
+## TF-IDF example 1: putting TF and IDF together
 
 Here are four short messages, so N = 4:
 
@@ -109,6 +247,7 @@ Let's do message 1 by hand. Every kept word appears once, so TF = 1 for each:
 
 1. **IDF for each word:** idf(phone) = idf(win) = ln(5/2) + 1 = **1.916**; idf(free) = idf(now) = ln(5/3) + 1 = **1.511**
 2. **Length of the row:** √(1.916² + 1.916² + 1.511² + 1.511²) = √11.910 = **3.451**
+    (² means "multiply the number by itself", e.g. 1.916² = 1.916 × 1.916 = 3.672, and √ means "square root", the number that multiplied by itself gives the value: √11.910 = 3.451 because 3.451 × 3.451 ≈ 11.910.)
 3. **Divide each by the length:** 1.916 / 3.451 = **0.555** and 1.511 / 3.451 = **0.438**
 
 These are exactly the numbers scikit-learn prints.
@@ -132,7 +271,7 @@ First, a reference table you'll use in every example:
 > **New word: TF-IDF score**
 > For one word in one message: **TF-IDF = (how many times the word is in this message) × (its idf)**. In this section "TF-IDF" means the textbook version unless we say scikit-learn.
 
-### Example 2: The TF-IDF of every word in every message
+### TF-IDF example 2: The TF-IDF of every word in every message
 
 Every word appears only once in its message (TF = 1), so each score is just the word's idf:
 
@@ -153,7 +292,7 @@ Every word appears only once in its message (TF = 1), so each score is just the 
 
 > **Watch out:** In message 3, "at" scores high (1.386) only because it happens to appear in one of our four messages. IDF only knows about the messages you give it. In a real collection of thousands of messages, "at" would be everywhere and its score would drop close to 0. Bigger collections give more sensible weights.
 
-### Example 3: When the count (TF) matters
+### TF-IDF example 3: When the count (TF) matters
 
 So far every TF was 1. Now let's score two **new** messages, using the idf values learned from our four messages.
 
@@ -177,7 +316,7 @@ So far every TF was 1. Now let's score two **new** messages, using the idf value
 
 > **Key idea:** A tie! Using a common word **twice** gives the same score as using a rare word **once**. TF and IDF pull in opposite directions, and TF-IDF balances them.
 
-### Example 4: A word that's in every message
+### TF-IDF example 4: A word that's in every message
 
 Imagine a fifth word, "hello", that appears in **all 4** messages (df = 4).
 
@@ -186,7 +325,7 @@ Imagine a fifth word, "hello", that appears in **all 4** messages (df = 4).
 
 > **In plain English:** A word that's everywhere tells you nothing about which message you're looking at, so it gets no (or the least) weight.
 
-### Example 5: scikit-learn when all words are equally rare
+### TF-IDF example 5: scikit-learn when all words are equally rare
 
 Message 2, **"free pizza tonight"**. All three words have df = 2, so they all get the same scikit-learn idf of **1.511**.
 
@@ -196,7 +335,7 @@ Message 2, **"free pizza tonight"**. All three words have df = 2, so they all ge
 
 All three words get **0.577**. When no word is rarer than another, they share the weight equally.
 
-### Example 6: scikit-learn on a message with mixed words
+### TF-IDF example 6: scikit-learn on a message with mixed words
 
 Message 3, **"pizza party at home tonight"**.
 
@@ -299,7 +438,7 @@ TF-IDF is the default in search engines and many text models. For **Multinomial 
 
 > **Recap:**
 >
-> - **TF** = how often a word appears in this message.
+> - **TF** = how often a word appears in this one message. Variants: raw count (default), count ÷ message length, or 1 + ln(count).
 > - **IDF** = how rare the word is across all messages; idf = ln(N / df).
 > - A word in every message gets IDF 0; a word in only one message gets the biggest IDF.
 > - scikit-learn adds smoothing and scales each row to length 1, and we can reproduce its numbers by hand.
