@@ -1,0 +1,15 @@
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <div class="footer-name">{{ site.author }}</div>
+      <p class="footer-tag">Code-first tutorials on AI, machine learning, Python, React and DevOps.</p>
+    </div>
+    <nav class="footer-links" aria-label="Elsewhere">
+      <a href="https://github.com/{{ site.github_username }}">GitHub</a>
+      <a href="https://www.linkedin.com/in/{{ site.linkedin_username }}">LinkedIn</a>
+      <a href="https://github.com/{{ site.github_username }}/technical-blog-code">Source code</a>
+      <a href="{{ '/feed.xml' | relative_url }}">RSS</a>
+    </nav>
+  </div>
+  <div class="wrap footer-copy">© {{ site.time | date: '%Y' }} {{ site.author }}</div>
+</footer>

@@ -1,0 +1,15 @@
+{%- assign p = include.post -%}
+{%- assign words = p.content | strip_html | number_of_words -%}
+{%- assign mins = words | divided_by: 220 | plus: 1 -%}
+<article class="card post-card" data-category="{{ p.categories | first | slugify }}">
+  <div class="card-meta-top">
+    <span class="pill pill-{{ p.categories | first | slugify }}">{{ p.categories | first }}</span>
+  </div>
+  <h3 class="card-title"><a href="{{ p.url | relative_url }}">{{ p.title | escape }}</a></h3>
+  <p class="card-excerpt">{{ p.description | default: p.excerpt | strip_html | truncate: 150 }}</p>
+  <div class="card-meta">
+    <time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: '%b %-d, %Y' }}</time>
+    <span aria-hidden="true">·</span>
+    <span>{{ mins }} min read</span>
+  </div>
+</article>
