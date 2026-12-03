@@ -1,0 +1,218 @@
+---
+layout: post
+title: "Build a Spam Filter With Naive Bayes in Python (Part 8)"
+date: 2026-12-03 10:08:00 +0500
+categories: [Machine Learning]
+tags: [machine-learning, naive-bayes, spam-filter, scikit-learn, python]
+description: Build a working spam filter with CountVectorizer and MultinomialNB, check its prediction by hand, see which words it finds spammy, and compare the Naive Bayes family.
+series: text-classification-bayesian-networks
+---
+
+Everything so far has been warm-up. Now we build the real thing: a **spam filter** that reads short messages and says "spam" or "normal", gives a probability, and tells us which words it finds suspicious.
+
+<!--more-->
+
+> 📦 **Full source code:** every script in this series is on GitHub at [technical-blog-code/text-classification-bayesian-networks](https://github.com/Mian-Basam/technical-blog-code/tree/main/text-classification-bayesian-networks). This post's script is [`08_spam_filter.py`](https://github.com/Mian-Basam/technical-blog-code/blob/main/text-classification-bayesian-networks/08_spam_filter.py).
+>
+> 📚 **Series:** Text Classification and Bayesian Networks, Made Simple · Part 8 of 13
+
+## The data
+
+16 short messages, 8 spam and 8 normal. (People in the field call normal messages **"ham"**.)
+
+| Spam | Normal (ham) |
+|---|---|
+| win a free phone now | meeting at 10 tomorrow |
+| claim your free prize money | project deadline moved to monday |
+| cheap loans win cash today | please review the report |
+| urgent you have won the lottery | lunch at the cafe today |
+| win money fast click here | can you send the notes |
+| free gift card claim now | class is cancelled tomorrow |
+| you won cash prize click the link | call me when you reach home |
+| get rich fast free money | see you at the meeting |
+
+## The plan
+
+![Spam filter pipeline]({{ "/assets/images/text-classification-bayesian-networks/08-spam-pipeline.png" | relative_url }})
+*Messages → word counts → Naive Bayes → probabilities.*
+
+scikit-learn lets us chain the word counter and the classifier into one object with `make_pipeline`. That matters: the **vocabulary is built from the training data only**, so test messages can't leak into training (a common mistake covered in Part 13).
+
+## Hand check: is "win free money" spam?
+
+After tokenising, the vocabulary has **|V| = 52** words; the 8 spam messages contain **42** words and the 8 normal ones **38**. Priors are 8/16 = 0.5 each.
+
+| Word | Count spam / normal | P(word \| spam) | P(word \| normal) |
+|---|---|---|---|
+| win | 3 / 0 | (3 + 1) / (42 + 52) = 4/94 = 0.0426 | (0 + 1) / (38 + 52) = 1/90 = 0.0111 |
+| free | 4 / 0 | 5/94 = 0.0532 | 1/90 = 0.0111 |
+| money | 3 / 0 | 4/94 = 0.0426 | 1/90 = 0.0111 |
+
+- spam: 0.5 × 0.0426 × 0.0532 × 0.0426 = **4.82 × 10⁻⁵**
+- normal: 0.5 × 0.0111 × 0.0111 × 0.0111 = **6.86 × 10⁻⁷**
+
+> P(spam) = 4.82 × 10⁻⁵ / (4.82 × 10⁻⁵ + 6.86 × 10⁻⁷) = **0.986**
+
+That is exactly what scikit-learn prints. Notice how Laplace smoothing (Part 6) quietly saves us here: "win" never appears in ham, but its probability is 1/90, not 0.
+
+## How well does it work?
+
+With only 16 messages we can't afford a big test set, so we use **4-fold cross-validation**: train on 12 messages, test on the other 4, repeat 4 times, and average. Accuracy: **0.94** (15 of 16 correct).
+
+Then we train on all 16 and try messages it has never seen:
+
+![P(spam) for new messages]({{ "/assets/images/text-classification-bayesian-networks/08-spam-new-messages.png" | relative_url }})
+*P(spam) for four messages the filter has never seen.*
+
+"you won a free lecture" is flagged as spam (0.908). Fair enough: "won" and "free" are classic spam words and the model has never seen "lecture".
+
+## What did the filter learn?
+
+For each word, we can compare how likely it is in spam vs normal messages:
+
+> ln P(word | spam) − ln P(word | normal)
+
+Positive = pushes toward spam, negative = pushes toward normal.
+
+![Spammy and normal words]({{ "/assets/images/text-classification-bayesian-networks/08-spam-words.png" | relative_url }})
+*The words that push most strongly towards spam (red) or normal (green).*
+
+> **Key idea:** Look at "at": it is the most "normal" word only because it happened to appear in three normal messages and no spam. With 16 messages, chance matters a lot. Real spam filters learn from millions of emails.
+
+## The Naive Bayes family
+
+| Variant | Features | Typical use |
+|---|---|---|
+| Multinomial NB | Word counts | Text classification (default choice) |
+| Bernoulli NB | Present / absent | Short texts; it also penalises words that are missing |
+| Gaussian NB | Continuous values | Numeric data (e.g. Iris) |
+| Categorical NB | Categories | Tabular data like "Play Tennis" |
+| Complement NB | Counts | Text where one class is much bigger |
+
+On our 16 messages, all three text variants (Multinomial, Complement, Bernoulli) score 0.94 with 4-fold cross-validation. With only 16 messages, one message is worth 6 percentage points, so don't read much into small differences.
+
+**Real-world uses:** spam filtering, sentiment analysis (good or bad review?), news topic classification, language detection, and Urdu / English text categorisation.
+
+## Full code
+
+The script hand-checks "win free money", builds the pipeline, cross-validates it, predicts new messages, lists the spammiest and most normal words, and compares the Naive Bayes family.
+
+{% raw %}
+```python
+"""
+Part 8 - Build a spam filter with Multinomial Naive Bayes.
+1. 16 short messages (8 spam, 8 ham)
+2. Hand-check P(spam | "win free money")
+3. Train a scikit-learn pipeline, cross-validate, predict new messages
+4. See which words the model thinks are spammy
+5. Compare members of the Naive Bayes family
+Run:  python 08_spam_filter.py
+"""
+import pandas as pd
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.model_selection import cross_val_score
+from sklearn.naive_bayes import BernoulliNB, ComplementNB, MultinomialNB
+from sklearn.pipeline import make_pipeline
+
+spam = ["win a free phone now", "claim your free prize money", "cheap loans win cash today",
+        "urgent you have won the lottery", "win money fast click here",
+        "free gift card claim now", "you won cash prize click the link",
+        "get rich fast free money"]
+ham = ["meeting at 10 tomorrow", "project deadline moved to monday",
+       "please review the report", "lunch at the cafe today", "can you send the notes",
+       "class is cancelled tomorrow", "call me when you reach home", "see you at the meeting"]
+df = pd.DataFrame({"text": spam + ham, "label": ["spam"] * 8 + ["ham"] * 8})
+
+# ---------- 1. Hand check ----------
+cv = CountVectorizer().fit(df["text"])
+analyse = cv.build_analyzer()
+V = len(cv.vocabulary_)
+spam_words = [w for t in spam for w in analyse(t)]
+ham_words = [w for t in ham for w in analyse(t)]
+print(f"|V| = {V}, spam words = {len(spam_words)}, ham words = {len(ham_words)}")
+
+p_spam, p_ham = 0.5, 0.5
+for w in "win free money".split():
+    ps = (spam_words.count(w) + 1) / (len(spam_words) + V)
+    ph = (ham_words.count(w) + 1) / (len(ham_words) + V)
+    print(f"  {w:6} spam {spam_words.count(w)}/{len(spam_words)} -> {ps:.4f}   "
+          f"ham {ham_words.count(w)}/{len(ham_words)} -> {ph:.4f}")
+    p_spam *= ps
+    p_ham *= ph
+print(f"P(spam | 'win free money') by hand = {p_spam / (p_spam + p_ham):.3f}\n")
+
+# ---------- 2. The real pipeline ----------
+model = make_pipeline(CountVectorizer(), MultinomialNB(alpha=1.0))
+print("4-fold cross-validation accuracy:",
+      cross_val_score(model, df["text"], df["label"], cv=4).mean())
+
+model.fit(df["text"], df["label"])
+tests = ["win free money", "send the report before the meeting",
+         "you won a free lecture", "claim your prize tomorrow"]
+for text, (p_h, p_s) in zip(tests, model.predict_proba(tests)):   # columns: ham, spam
+    label = "spam" if p_s > 0.5 else "ham"
+    print(f"  {text!r:38} -> {label:4}  P(spam)={p_s:.3f}")
+print()
+
+# ---------- 3. What did it learn? ----------
+nb = model.named_steps["multinomialnb"]
+words = model.named_steps["countvectorizer"].get_feature_names_out()
+ratio = pd.Series(nb.feature_log_prob_[1] - nb.feature_log_prob_[0], index=words)
+print("Most spammy words :", ratio.sort_values(ascending=False).head(5).round(2).to_dict())
+print("Most normal words :", ratio.sort_values().head(5).round(2).to_dict())
+print()
+
+# ---------- 4. The Naive Bayes family ----------
+for name, clf in [("Multinomial", MultinomialNB()), ("Complement", ComplementNB()),
+                  ("Bernoulli", BernoulliNB())]:
+    pipe = make_pipeline(CountVectorizer(), clf)
+    print(f"{name:12} NB  CV accuracy = {cross_val_score(pipe, df['text'], df['label'], cv=4).mean():.2f}")
+```
+{% endraw %}
+
+**Output:**
+
+{% raw %}
+```text
+|V| = 52, spam words = 42, ham words = 38
+  win    spam 3/42 -> 0.0426   ham 0/38 -> 0.0111
+  free   spam 4/42 -> 0.0532   ham 0/38 -> 0.0111
+  money  spam 3/42 -> 0.0426   ham 0/38 -> 0.0111
+P(spam | 'win free money') by hand = 0.986
+
+4-fold cross-validation accuracy: 0.9375
+  'win free money'                       -> spam  P(spam)=0.986
+  'send the report before the meeting'   -> ham   P(spam)=0.024
+  'you won a free lecture'               -> spam  P(spam)=0.908
+  'claim your prize tomorrow'            -> spam  P(spam)=0.834
+
+Most spammy words : {'free': 1.57, 'money': 1.34, 'win': 1.34, 'claim': 1.06, 'fast': 1.06}
+Most normal words : {'at': -1.43, 'meeting': -1.14, 'tomorrow': -1.14, 'cafe': -0.74, 'can': -0.74}
+
+Multinomial  NB  CV accuracy = 0.94
+Complement   NB  CV accuracy = 0.94
+Bernoulli    NB  CV accuracy = 0.94
+```
+{% endraw %}
+
+That's a complete, working text classifier in about 50 lines, and you can explain every number it prints. Next, we move to the second half of the series: Bayesian networks.
+
+---
+
+**Series: Text Classification and Bayesian Networks, Made Simple**
+
+1. [Text Classification and Bayesian Networks, Made Simple]({{ '/blog/text-classification-and-bayesian-networks-made-simple/' | relative_url }})
+2. [Bag of Words: Turning Text Into Numbers]({{ '/blog/bag-of-words-turning-text-into-numbers/' | relative_url }})
+3. [TF-IDF Explained: Why Rare Words Matter More]({{ '/blog/tf-idf-explained-rare-words-matter-more/' | relative_url }})
+4. [Multinomial Naive Bayes Explained Simply]({{ '/blog/multinomial-naive-bayes-explained/' | relative_url }})
+5. [Why Naive Bayes Adds Logs Instead of Multiplying]({{ '/blog/why-naive-bayes-adds-logs-instead-of-multiplying/' | relative_url }})
+6. [Laplace Smoothing and the Zero-Count Problem in Naive Bayes]({{ '/blog/laplace-smoothing-and-the-zero-count-problem/' | relative_url }})
+7. [Naive Bayes Step by Step: A Full Worked Example by Hand]({{ '/blog/naive-bayes-full-worked-example-by-hand/' | relative_url }})
+8. **Build a Spam Filter With Naive Bayes in Python** (you are here)
+9. [Why Do We Need Bayesian Networks?]({{ '/blog/why-bayesian-networks/' | relative_url }})
+10. [Bayesian Networks: DAGs, CPTs and Inference by Enumeration]({{ '/blog/bayesian-networks-dags-cpts-and-inference/' | relative_url }})
+11. [Explaining Away: How Bayesian Networks Reason About Competing Causes]({{ '/blog/explaining-away-in-bayesian-networks/' | relative_url }})
+12. [Hands-On: Bayesian Networks in Python With pgmpy]({{ '/blog/bayesian-networks-in-python-with-pgmpy/' | relative_url }})
+13. [Naive Bayes and Bayesian Networks: 6 Common Mistakes and How to Fix Them]({{ '/blog/naive-bayes-and-bayesian-networks-common-mistakes/' | relative_url }})
+
+← [Previous: Part 7]({{ '/blog/naive-bayes-full-worked-example-by-hand/' | relative_url }}) · [Next: Part 9]({{ '/blog/why-bayesian-networks/' | relative_url }}) →
