@@ -97,7 +97,13 @@
       [/^watch out/i, 'callout-warn'],
       [/^picture it/i, 'callout-pic'],
       [/^try it/i, 'callout-try'],
-      [/^exercise/i, 'callout-try']
+      [/^exercise/i, 'callout-try'],
+      [/^before you start/i, 'callout-pre'],
+      [/^new words?\b/i, 'callout-term'],
+      [/^in plain english/i, 'callout-plain'],
+      [/^example/i, 'callout-ex'],
+      [/^recap/i, 'callout-recap'],
+      [/^quick check/i, 'callout-try']
     ];
     content.querySelectorAll('blockquote').forEach(function (bq) {
       var first = bq.querySelector('p');
