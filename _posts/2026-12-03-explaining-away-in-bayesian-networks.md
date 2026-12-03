@@ -36,8 +36,8 @@ Learning about one cause (oversleeping) **explains away** the evidence, so the o
 
 It works the other way too:
 
-- P(O = yes | L = yes) = **0.338**
-- once you know there was a jam: P(O = yes | L = yes, T = yes) = 0.0198 / 0.1638 = **0.121**
+- P(O = yes \| L = yes) = **0.338**
+- once you know there was a jam: P(O = yes \| L = yes, T = yes) = 0.0198 / 0.1638 = **0.121**
 
 ![Explaining away]({{ "/assets/images/text-classification-bayesian-networks/11-explaining-away.png" | relative_url }})
 *Being late makes both causes more likely; confirming one cause makes the other drop sharply.*
@@ -46,7 +46,7 @@ It works the other way too:
 
 ## Why does this happen?
 
-Before you know you're late, the two causes are **independent**: knowing you overslept tells you nothing about traffic (the code below confirms P(T | O) = P(T) = 0.2).
+Before you know you're late, the two causes are **independent**: knowing you overslept tells you nothing about traffic (the code below confirms P(T \| O) = P(T) = 0.2).
 
 But once you **observe their common effect** (being late), the causes start **competing** to explain it. If one cause is confirmed, the other isn't needed any more.
 
@@ -59,7 +59,7 @@ The same idea with the classic numbers from the readings. Rain influences whethe
 ![Sprinkler network]({{ "/assets/images/text-classification-bayesian-networks/11-sprinkler-dag.png" | relative_url }})
 *The sprinkler DAG with its CPTs.*
 
-Joint: **P(R, S, W) = P(R) · P(S | R) · P(W | S, R)**
+Joint: **P(R, S, W) = P(R) · P(S \| R) · P(W \| S, R)**
 
 The four joint rows with W = yes are:
 
@@ -92,7 +92,7 @@ Their sum, P(W = yes), is **0.44838**. Now every question is one division:
 
 ## Full code
 
-Instead of hard-coding each formula, this script builds a small **reusable inference engine**: give it parents and CPTs, ask any P(target | evidence), and it enumerates for you. We use it on both networks.
+Instead of hard-coding each formula, this script builds a small **reusable inference engine**: give it parents and CPTs, ask any P(target \| evidence), and it enumerates for you. We use it on both networks.
 
 {% raw %}
 ```python

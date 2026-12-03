@@ -35,7 +35,7 @@ Time to put Parts 2 to 6 together. We'll classify one message completely by hand
 
 ## Step 2: Vocabulary
 
-{pizza, burger, pasta, fries, goal, match} → **|V| = 6**
+{pizza, burger, pasta, fries, goal, match} → **\|V\| = 6**
 
 ## Step 3: Word totals
 
@@ -44,7 +44,7 @@ Time to put Parts 2 to 6 together. We'll classify one message completely by hand
 
 ## Step 4: Smoothed likelihoods
 
-Using P(w | c) = (count + 1) / (total + 6):
+Using P(w \| c) = (count + 1) / (total + 6):
 
 | Word | P(word \| Food) | P(word \| Sports) |
 |---|---|---|
@@ -63,7 +63,7 @@ The message has pizza × 3, goal × 1, match × 1.
 
 To turn the scores into probabilities, divide each by their sum:
 
-> P(Food | message) = 0.000301 / (0.000301 + 0.000135) = **0.690**
+> P(Food \| message) = 0.000301 / (0.000301 + 0.000135) = **0.690**
 
 ### The same thing in logs (what code really computes)
 
@@ -79,7 +79,7 @@ This chart is worth a second look. Sports actually gets *better* scores for "goa
 
 ## What if we don't smooth?
 
-Without smoothing, P(goal | Food) = 0/8 = 0, so the Food score is 0 whatever else the message says. Sports scores 1/4 × (1/3)³ × 1/3 × 1/3 = 0.00103, so the answer is **forced** to Sports.
+Without smoothing, P(goal \| Food) = 0/8 = 0, so the Food score is 0 whatever else the message says. Sports scores 1/4 × (1/3)³ × 1/3 × 1/3 = 0.00103, so the answer is **forced** to Sports.
 
 So smoothing doesn't just avoid crashes; it can change the answer. Here is P(Food) for many values of α:
 

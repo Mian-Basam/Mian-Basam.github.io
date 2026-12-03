@@ -24,7 +24,7 @@ pip install numpy pandas scikit-learn pgmpy
 ```
 {% endraw %}
 
-> **Watch out:** Recent versions of pgmpy (1.0 and later) need **Python 3.10 or newer**. On Python 3.9 the import fails with `TypeError: unsupported operand type(s) for |`. Upgrade Python, or install an older pgmpy. In older pgmpy the model class is called `BayesianNetwork` instead of `DiscreteBayesianNetwork`; the code below handles both.
+> **Watch out:** Recent versions of pgmpy (1.0 and later) need **Python 3.10 or newer**. On Python 3.9 the import fails with <code>TypeError: unsupported operand type(s) for &#124;</code>. Upgrade Python, or install an older pgmpy. In older pgmpy the model class is called `BayesianNetwork` instead of `DiscreteBayesianNetwork`; the code below handles both.
 
 ## The five steps
 
@@ -61,7 +61,7 @@ cpd_w = TabularCPD("Wet", 2, [[1.0, 0.2, 0.1, 0.01],   # Wet=0
 ```
 {% endraw %}
 
-Compare it with the sprinkler CPT from Part 11: P(W = yes | S = no, R = yes) = 0.80 is row 1, column 2. `evidence_card=[2, 2]` says each parent has 2 states.
+Compare it with the sprinkler CPT from Part 11: P(W = yes \| S = no, R = yes) = 0.80 is row 1, column 2. `evidence_card=[2, 2]` says each parent has 2 states.
 
 ### 3. Attach and 4. check
 
@@ -98,7 +98,7 @@ We build both networks from this series and compare seven queries with the numbe
 
 Where do CPT numbers come from? Often from **data**. We simulate 20,000 days using the true late-to-class probabilities, then let pgmpy **fit** the CPTs. Fitting a Bayesian network with maximum likelihood is just **counting**, exactly like training Naive Bayes:
 
-> P(Late = yes | O = no, T = yes) ≈ (days late with no oversleep and a jam) / (days with no oversleep and a jam)
+> P(Late = yes \| O = no, T = yes) ≈ (days late with no oversleep and a jam) / (days with no oversleep and a jam)
 
 The learned numbers (0.051, 0.794, 0.897, 0.983) land very close to the true ones (0.05, 0.80, 0.90, 0.99).
 

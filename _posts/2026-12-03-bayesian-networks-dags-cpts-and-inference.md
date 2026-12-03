@@ -23,7 +23,7 @@ A **Bayesian network** (also called a **belief network**) has two parts:
 1. **A Directed Acyclic Graph (DAG)**: one circle (**node**) per variable. An arrow A → B means "A directly influences B". A is a **parent** of B, and B is a **child** of A.
    - **Directed** = arrows have a direction.
    - **Acyclic** = you can never follow arrows and come back to where you started.
-2. **A Conditional Probability Table (CPT)** for each node: P(node | its parents). A node with no parents just has its own probability.
+2. **A Conditional Probability Table (CPT)** for each node: P(node \| its parents). A node with no parents just has its own probability.
 
 ![DAG rules]({{ "/assets/images/text-classification-bayesian-networks/10-dag-rules.png" | relative_url }})
 *Left: Naive Bayes is itself a Bayesian network. Middle: cycles are forbidden. Right: arrows point from cause to effect.*
@@ -34,7 +34,7 @@ A **Bayesian network** (also called a **belief network**) has two parts:
 
 Each node is **conditionally independent of its non-descendants given its parents**. In plain words: once you know a node's parents, nothing else "upstream" tells you anything new about it. This gives the **factorisation** of the joint distribution:
 
-> P(X₁, …, Xₙ) = Π P(Xᵢ | Parents(Xᵢ))
+> P(X₁, …, Xₙ) = Π P(Xᵢ \| Parents(Xᵢ))
 
 The giant joint table from Part 9 becomes a product of small tables.
 
@@ -54,15 +54,15 @@ Three yes/no variables: **Overslept (O)**, **Traffic jam (T)** and **Late to cla
 | P(L = yes \| O = yes, T = no) | 0.90 | Oversleeping alone |
 | P(L = yes \| O = yes, T = yes) | 0.99 | Both |
 
-**The joint:** P(O, T, L) = P(O) · P(T) · P(L | O, T).
+**The joint:** P(O, T, L) = P(O) · P(T) · P(L \| O, T).
 
 This needs 1 + 1 + 4 = **6** numbers instead of 2³ − 1 = 7. The saving looks small here, but it becomes huge for larger, sparser networks (Part 9).
 
-**Example row:** P(O = no, T = yes, L = yes) = P(O = no) × P(T = yes) × P(L = yes | O = no, T = yes) = 0.9 × 0.2 × 0.8 = **0.144**.
+**Example row:** P(O = no, T = yes, L = yes) = P(O = no) × P(T = yes) × P(L = yes \| O = no, T = yes) = 0.9 × 0.2 × 0.8 = **0.144**.
 
 ## Inference: reasoning backwards
 
-**Question:** you are late. What is the probability there was a traffic jam? We want **P(T = yes | L = yes)**.
+**Question:** you are late. What is the probability there was a traffic jam? We want **P(T = yes \| L = yes)**.
 
 The arrows point from cause to effect, but we're asking from effect to cause. That's what **inference** means here.
 
@@ -79,7 +79,7 @@ The simplest method: **list every row of the joint that matches the evidence (L 
 
 1. **Numerator**, rows where T = yes: P(T = yes, L = yes) = 0.1440 + 0.0198 = **0.1638**
 2. **Denominator**, all four rows: P(L = yes) = **0.2718**
-3. **Divide:** P(T = yes | L = yes) = 0.1638 / 0.2718 = **0.603**
+3. **Divide:** P(T = yes \| L = yes) = 0.1638 / 0.2718 = **0.603**
 
 Being late raised our belief in a traffic jam from **20% to about 60%**.
 
@@ -92,7 +92,7 @@ Being late raised our belief in a traffic jam from **20% to about 60%**.
 
 ## Full code
 
-The script checks the graph has no loops, builds the joint from the 6 CPT numbers (and checks all 8 rows sum to 1), and answers P(Traffic | Late) by enumeration.
+The script checks the graph has no loops, builds the joint from the 6 CPT numbers (and checks all 8 rows sum to 1), and answers P(Traffic \| Late) by enumeration.
 
 {% raw %}
 ```python

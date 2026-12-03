@@ -35,7 +35,7 @@ Before we start, let's make sure the core idea is clear. Bayes' rule says:
 
 > **new belief ∝ how well the evidence fits × old belief**
 >
-> P(c | x) ∝ P(x | c) · P(c)
+> P(c \| x) ∝ P(x \| c) · P(c)
 
 ![Bayes' rule in one picture]({{ "/assets/images/text-classification-bayesian-networks/01-bayes-rule.png" | relative_url }})
 *Old belief times how well the clue fits gives the new belief, up to a constant.*
@@ -56,7 +56,7 @@ The symbol **∝** means "proportional to". In practice we compute the right-han
 
 **Naive Bayes** applies Bayes' rule to a list of features x₁, x₂, … and makes one bold, "naive" assumption: once you know the class, the features don't affect each other. That lets us multiply simple per-feature probabilities:
 
-> ŷ = argmax over c of P(c) · Π P(xⱼ | c)
+> ŷ = argmax over c of P(c) · Π P(xⱼ \| c)
 
 *argmax* just means "the class that gives the biggest value". Training is nothing more than **counting**. But counting has a weakness: if one count is zero, the whole product becomes zero. Fixing that is one of the goals of this series (Part 6).
 

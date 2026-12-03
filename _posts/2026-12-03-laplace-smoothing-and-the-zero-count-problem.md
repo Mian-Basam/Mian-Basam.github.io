@@ -28,7 +28,7 @@ Our tiny training set (from Part 4):
 | 4 | goal match pizza | Sports |
 | Test | **pizza pizza pizza goal match** | ? |
 
-"goal" never appears in a Food message, so P(goal | Food) = 0/8 = **0**.
+"goal" never appears in a Food message, so P(goal \| Food) = 0/8 = **0**.
 
 Because the score is a **product**, that single zero makes the whole Food score 0, no matter how loudly three "pizza"s shout Food. In log form it's even worse: log 0 = **−∞** (and Python just crashes).
 
@@ -41,11 +41,11 @@ Because the score is a **product**, that single zero makes the whole Food score 
 
 The idea: **pretend every vocabulary word appeared one extra time in every class.**
 
-> P(w | c) = ( count(w, c) + 1 ) / ( total words in c + |V| )
+> P(w \| c) = ( count(w, c) + 1 ) / ( total words in c + \|V\| )
 
-**Why add |V| at the bottom?** We added 1 to each of the |V| words, so the total grew by |V|. Adding it to the denominator keeps the probabilities **summing to 1**.
+**Why add \|V\| at the bottom?** We added 1 to each of the \|V\| words, so the total grew by \|V\|. Adding it to the denominator keeps the probabilities **summing to 1**.
 
-For our data, the vocabulary is {pizza, burger, pasta, fries, goal, match}, so **|V| = 6**:
+For our data, the vocabulary is {pizza, burger, pasta, fries, goal, match}, so **\|V\| = 6**:
 
 | Word | Raw P(w \| Food) | Laplace P(w \| Food) |
 |---|---|---|
@@ -63,7 +63,7 @@ For our data, the vocabulary is {pizza, burger, pasta, fries, goal, match}, so *
 
 More generally we add a number **α** (alpha) instead of 1:
 
-> P(w | c) = (count + α) / (total + α|V|)
+> P(w \| c) = (count + α) / (total + α\|V\|)
 
 - **α = 1** is **Laplace** smoothing.
 - **0 < α < 1** is called **Lidstone** smoothing (a lighter touch).

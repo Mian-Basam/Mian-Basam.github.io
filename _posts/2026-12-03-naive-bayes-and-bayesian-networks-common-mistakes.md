@@ -32,11 +32,11 @@ We've covered a lot in this series. This last post collects the six mistakes I s
 
 Now each one in a bit more detail.
 
-## 1. Forgetting |V| in the Laplace denominator
+## 1. Forgetting \|V\| in the Laplace denominator
 
-Adding 1 to the top but not |V| to the bottom feels harmless. It isn't. With the Food data (8 words, |V| = 6), the "probabilities" add up to **1.75**. A probability distribution must add up to 1, so every score you compute is now distorted.
+Adding 1 to the top but not \|V\| to the bottom feels harmless. It isn't. With the Food data (8 words, \|V\| = 6), the "probabilities" add up to **1.75**. A probability distribution must add up to 1, so every score you compute is now distorted.
 
-**Fix:** (count + 1) / (total + |V|). We added 1 to each of |V| words, so the total grew by |V|. (Part 6)
+**Fix:** (count + 1) / (total + \|V\|). We added 1 to each of \|V\| words, so the total grew by \|V\|. (Part 6)
 
 ## 2. Building the vocabulary from test messages
 
@@ -52,7 +52,7 @@ Works in tiny examples, silently fails on real ones. A product of 500 probabilit
 
 ## 4. Dividing by the number of messages
 
-P(pizza | Food) is **not** 5 / 3 messages = 1.667. That's bigger than 1, which no probability can be. Multinomial Naive Bayes models **word occurrences**, so you divide by the total number of **words** in the class: 5 / 8 = **0.625**. (Part 4)
+P(pizza \| Food) is **not** 5 / 3 messages = 1.667. That's bigger than 1, which no probability can be. Multinomial Naive Bayes models **word occurrences**, so you divide by the total number of **words** in the class: 5 / 8 = **0.625**. (Part 4)
 
 ## 5. Wrong arrows or loops in a Bayesian network
 

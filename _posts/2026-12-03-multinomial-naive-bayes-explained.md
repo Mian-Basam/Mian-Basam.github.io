@@ -21,7 +21,7 @@ We can now turn a message into word counts. Next we need a model that looks at t
 Every model makes assumptions about how the data was created. Multinomial Naive Bayes imagines a very simple (and honestly silly) story of how a message is written:
 
 1. First, a **class** is chosen (Food or Sports), with probability **P(c)**.
-2. Then **every word is pulled independently** from that class's own bag of words, with probability **P(w | c)**. Order is ignored.
+2. Then **every word is pulled independently** from that class's own bag of words, with probability **P(w \| c)**. Order is ignored.
 
 ![The story behind Multinomial Naive Bayes]({{ "/assets/images/text-classification-bayesian-networks/04-nb-story.png" | relative_url }})
 *Real writers don't work like this, but the story works surprisingly well for classifying.*
@@ -44,27 +44,27 @@ We'll use a tiny training set:
 - P(Food) = 3/4 = 0.75
 - P(Sports) = 1/4 = 0.25
 
-**2. The likelihood, P(w | c):** for each word, how often it shows up in class c.
+**2. The likelihood, P(w \| c):** for each word, how often it shows up in class c.
 
-> P(w | c) = (times w appears in class-c messages) / (total words in class-c messages)
+> P(w \| c) = (times w appears in class-c messages) / (total words in class-c messages)
 
-The Food messages contain 3 + 3 + 2 = **8 words**, and "pizza" is 5 of them, so P(pizza | Food) = 5/8. The Sports message has 3 words, so P(pizza | Sports) = 1/3.
+The Food messages contain 3 + 3 + 2 = **8 words**, and "pizza" is 5 of them, so P(pizza \| Food) = 5/8. The Sports message has 3 words, so P(pizza \| Sports) = 1/3.
 
 ![Word likelihoods by class]({{ "/assets/images/text-classification-bayesian-networks/04-nb-likelihoods.png" | relative_url }})
 *Training is just counting. Notice the zeros: "goal" never appears in Food. We fix that in Part 6.*
 
-> **Watch out:** P(w | c) divides by the **total number of words** in class c, **not** the number of messages. Multinomial NB counts word *occurrences*. Dividing by 3 messages would give P(pizza | Food) = 5/3, which is bigger than 1 and impossible.
+> **Watch out:** P(w \| c) divides by the **total number of words** in class c, **not** the number of messages. Multinomial NB counts word *occurrences*. Dividing by 3 messages would give P(pizza \| Food) = 5/3, which is bigger than 1 and impossible.
 
 ## The scoring rule
 
 To classify a new message, compute a score for every class and pick the biggest:
 
-> ŷ = argmax over c of [ log P(c) + Σ over words in the message of count(w) · log P(w | c) ]
+> ŷ = argmax over c of [ log P(c) + Σ over words in the message of count(w) · log P(w \| c) ]
 
 In plain words:
 
 1. **Start** with how common the class is: log P(c).
-2. For **every word** in the message, **add** how typical it is of the class: log P(w | c).
+2. For **every word** in the message, **add** how typical it is of the class: log P(w \| c).
 3. A word that appears 3 times is added **3 times**.
 4. **argmax** means "pick the class with the largest total".
 

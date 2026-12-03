@@ -47,8 +47,8 @@ tokenise("Win FREE money, free!")   # ['win', 'free', 'money', 'free']
 
 Two new words you'll see everywhere:
 
-- **Vocabulary V**: every *distinct* word seen in the **training** messages. **|V|** (read "size of V") is how many words it has.
-- **Bag of words (BoW)**: each message becomes a row of |V| numbers. Entry *j* counts how often vocabulary word *j* appears in the message.
+- **Vocabulary V**: every *distinct* word seen in the **training** messages. **\|V\|** (read "size of V") is how many words it has.
+- **Bag of words (BoW)**: each message becomes a row of \|V\| numbers. Entry *j* counts how often vocabulary word *j* appears in the message.
 
 ![Bag-of-words matrix]({{ "/assets/images/text-classification-bayesian-networks/02-bow-matrix.png" | relative_url }})
 *Three messages, five vocabulary words. Each row is one message; each column is one word.*

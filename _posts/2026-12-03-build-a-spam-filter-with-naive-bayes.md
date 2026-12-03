@@ -40,7 +40,7 @@ scikit-learn lets us chain the word counter and the classifier into one object w
 
 ## Hand check: is "win free money" spam?
 
-After tokenising, the vocabulary has **|V| = 52** words; the 8 spam messages contain **42** words and the 8 normal ones **38**. Priors are 8/16 = 0.5 each.
+After tokenising, the vocabulary has **\|V\| = 52** words; the 8 spam messages contain **42** words and the 8 normal ones **38**. Priors are 8/16 = 0.5 each.
 
 | Word | Count spam / normal | P(word \| spam) | P(word \| normal) |
 |---|---|---|---|
@@ -70,7 +70,7 @@ Then we train on all 16 and try messages it has never seen:
 
 For each word, we can compare how likely it is in spam vs normal messages:
 
-> ln P(word | spam) − ln P(word | normal)
+> ln P(word \| spam) − ln P(word \| normal)
 
 Positive = pushes toward spam, negative = pushes toward normal.
 
