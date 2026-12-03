@@ -1,0 +1,58 @@
+---
+layout: default
+---
+{%- assign sd = site.data.series[page.series] -%}
+{%- assign sp = site.posts | where: "series", page.series | sort: "date" -%}
+{%- assign total_words = 0 -%}
+{%- for p in sp -%}{%- assign w = p.content | strip_html | number_of_words -%}{%- assign total_words = total_words | plus: w -%}{%- endfor -%}
+{%- assign total_mins = total_words | divided_by: 220 -%}
+<section class="series-hero">
+  <div class="wrap">
+    <div class="series-hero-grid">
+      <div>
+        <span class="pill pill-series">{{ sd.category }} · {{ sp.size }}-part series</span>
+        <h1 class="post-title">{{ sd.title }}</h1>
+        <p class="post-lead">{{ sd.description }}</p>
+        <div class="hero-stats">
+          <span><strong>{{ sp.size }}</strong> parts</span>
+          <span><strong>~{% if total_mins >= 60 %}{{ total_mins | divided_by: 60 }} h {% endif %}{{ total_mins | modulo: 60 }} min</strong> reading</span>
+          <span><strong>{{ sp.size }}</strong> runnable scripts</span>
+        </div>
+        <div class="btn-row">
+          <a class="btn" href="{{ sp.first.url | relative_url }}">Start with Part 1 <span aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="{{ sd.code }}">Get the code</a>
+        </div>
+      </div>
+      <figure class="series-hero-img">
+        <img src="{{ sd.image | relative_url }}" alt="Roadmap of all {{ sp.size }} parts">
+      </figure>
+    </div>
+  </div>
+</section>
+
+<div class="wrap series-sections">
+  {{ content }}
+  {%- for sec in sd.sections -%}
+  <section class="series-section">
+    <h2 class="section-title">{{ sec.title }}</h2>
+    <ol class="part-list">
+      {%- for p in sp -%}
+      {%- if forloop.index >= sec.from and forloop.index <= sec.to -%}
+      {%- assign w = p.content | strip_html | number_of_words -%}
+      <li class="part">
+        <a class="part-link" href="{{ p.url | relative_url }}">
+          <span class="part-num">{{ forloop.index }}</span>
+          <span class="part-body">
+            <span class="part-title">{{ p.title | split: ' (Part' | first }}</span>
+            <span class="part-desc">{{ p.description | truncate: 170 }}</span>
+            <span class="part-meta">{{ w | divided_by: 220 | plus: 1 }} min read</span>
+          </span>
+          <span class="part-arrow" aria-hidden="true">→</span>
+        </a>
+      </li>
+      {%- endif -%}
+      {%- endfor -%}
+    </ol>
+  </section>
+  {%- endfor -%}
+</div>

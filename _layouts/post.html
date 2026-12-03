@@ -1,0 +1,99 @@
+---
+layout: default
+---
+{%- assign words = content | strip_html | number_of_words -%}
+{%- assign mins = words | divided_by: 220 | plus: 1 -%}
+{%- assign cat = page.categories | first -%}
+{%- if page.series -%}
+  {%- assign sd = site.data.series[page.series] -%}
+  {%- assign sp = site.posts | where: "series", page.series | sort: "date" -%}
+  {%- for p in sp -%}{%- if p.url == page.url -%}{%- assign idx = forloop.index -%}{%- endif -%}{%- endfor -%}
+  {%- assign prev_i = idx | minus: 2 -%}
+  {%- assign next_i = idx -%}
+  {%- if idx > 1 -%}{%- assign prevp = sp[prev_i] -%}{%- endif -%}
+  {%- if idx < sp.size -%}{%- assign nextp = sp[next_i] -%}{%- endif -%}
+  {%- assign pct = idx | times: 100 | divided_by: sp.size -%}
+{%- endif -%}
+<article class="post{% if page.series %} in-series{% endif %}" itemscope itemtype="http://schema.org/BlogPosting">
+  <header class="post-header">
+    <div class="wrap wrap-narrow">
+      <div class="post-crumbs">
+        <a class="pill pill-{{ cat | slugify }}" href="{{ '/categories/' | relative_url }}#{{ cat | slugify }}">{{ cat }}</a>
+        {%- if page.series -%}
+        <a class="pill pill-series" href="{{ sd.url | relative_url }}">Part {{ idx }} of {{ sp.size }}</a>
+        {%- endif -%}
+      </div>
+      <h1 class="post-title" itemprop="name headline">{{ page.title | escape }}</h1>
+      {%- if page.description -%}<p class="post-lead">{{ page.description }}</p>{%- endif -%}
+      <div class="post-meta">
+        <span class="author">{{ page.author | default: site.author }}</span>
+        <span aria-hidden="true">·</span>
+        <time datetime="{{ page.date | date_to_xmlschema }}" itemprop="datePublished">{{ page.date | date: '%B %-d, %Y' }}</time>
+        <span aria-hidden="true">·</span>
+        <span>{{ mins }} min read</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    <aside class="post-aside" aria-label="On this page">
+      <nav class="toc" hidden>
+        <div class="toc-title">On this page</div>
+        <ol class="toc-list"></ol>
+      </nav>
+    </aside>
+
+    <div class="post-body">
+      {%- if page.series -%}
+      <div class="series-box">
+        <div class="series-box-head">
+          <a href="{{ sd.url | relative_url }}" class="series-box-title">{{ sd.title }}</a>
+          <span class="series-box-count">Part {{ idx }} / {{ sp.size }}</span>
+        </div>
+        <div class="progress" role="progressbar" aria-valuenow="{{ idx }}" aria-valuemin="1" aria-valuemax="{{ sp.size }}"><span style="width: {{ pct }}%"></span></div>
+        <details class="series-box-list">
+          <summary>All parts</summary>
+          <ol>
+            {%- for p in sp -%}
+            <li{% if p.url == page.url %} class="is-current"{% endif %}><a href="{{ p.url | relative_url }}">{{ p.title | split: ' (Part' | first }}</a></li>
+            {%- endfor -%}
+          </ol>
+        </details>
+      </div>
+      {%- endif -%}
+
+      <div class="post-content e-content" itemprop="articleBody">
+        {{ content }}
+      </div>
+
+      {%- if page.tags.size > 0 -%}
+      <div class="post-tags">
+        {%- for t in page.tags -%}<span class="tag">#{{ t }}</span>{%- endfor -%}
+      </div>
+      {%- endif -%}
+
+      {%- if page.series -%}
+      <nav class="pager" aria-label="Series navigation">
+        {%- if prevp -%}
+        <a class="pager-link prev" href="{{ prevp.url | relative_url }}"><span class="pager-dir">← Previous · Part {{ idx | minus: 1 }}</span><span class="pager-title">{{ prevp.title | split: ' (Part' | first }}</span></a>
+        {%- else -%}<span></span>{%- endif -%}
+        {%- if nextp -%}
+        <a class="pager-link next" href="{{ nextp.url | relative_url }}"><span class="pager-dir">Next · Part {{ idx | plus: 1 }} →</span><span class="pager-title">{{ nextp.title | split: ' (Part' | first }}</span></a>
+        {%- else -%}
+        <a class="pager-link next" href="{{ sd.url | relative_url }}"><span class="pager-dir">Series complete</span><span class="pager-title">Back to the series overview</span></a>
+        {%- endif -%}
+      </nav>
+      {%- else -%}
+      {%- assign related = site.categories[cat] | where_exp: "p", "p.url != page.url" -%}
+      {%- if related.size > 0 -%}
+      <section class="related">
+        <h2 class="section-title">More in {{ cat }}</h2>
+        <div class="card-grid card-grid-2">
+          {%- for post in related limit: 2 -%}{%- include post-card.html post=post -%}{%- endfor -%}
+        </div>
+      </section>
+      {%- endif -%}
+      {%- endif -%}
+    </div>
+  </div>
+</article>

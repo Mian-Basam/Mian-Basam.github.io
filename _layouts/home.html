@@ -1,0 +1,68 @@
+---
+layout: default
+---
+{%- assign standalone = site.posts | where_exp: "p", "p.series == nil" -%}
+<section class="hero">
+  <div class="wrap hero-inner">
+    <p class="eyebrow">Technical blog</p>
+    <h1 class="hero-title">Practical, code-first tutorials<br class="br-wide"> you can actually run.</h1>
+    <div class="hero-lead">{{ content }}</div>
+    <div class="hero-stats">
+      <span><strong>{{ site.posts.size }}</strong> articles</span>
+      <span><strong>{{ site.data.series.size }}</strong> series</span>
+      <span><strong>{{ site.categories.size }}</strong> topics</span>
+    </div>
+  </div>
+</section>
+
+{%- for s in site.data.series -%}
+{%- assign key = s[0] -%}
+{%- assign sd = s[1] -%}
+{%- assign sp = site.posts | where: "series", key | sort: "date" -%}
+<section class="wrap featured">
+  <a class="featured-card" href="{{ sd.url | relative_url }}">
+    <div class="featured-text">
+      <span class="pill pill-series">Featured series · {{ sp.size }} parts</span>
+      <h2>{{ sd.title }}</h2>
+      <p>{{ sd.tagline }}</p>
+      <span class="btn">Explore the series <span aria-hidden="true">→</span></span>
+    </div>
+    <div class="featured-img">
+      <img src="{{ sd.image | relative_url }}" alt="Roadmap of the {{ sd.title }} series" loading="lazy">
+    </div>
+  </a>
+</section>
+{%- endfor -%}
+
+<section class="wrap listing">
+  <div class="listing-head">
+    <h2 class="section-title">Latest articles</h2>
+    <div class="chips" role="group" aria-label="Filter by topic">
+      <button class="chip is-active" type="button" data-filter="all">All</button>
+      {%- assign cats = site.categories | sort -%}
+      {%- for c in cats -%}
+      <button class="chip" type="button" data-filter="{{ c[0] | slugify }}">{{ c[0] }}</button>
+      {%- endfor -%}
+    </div>
+  </div>
+  <div class="card-grid" id="post-grid">
+    {%- for s in site.data.series -%}
+    {%- assign key = s[0] -%}
+    {%- assign sd = s[1] -%}
+    {%- assign sp = site.posts | where: "series", key | sort: "date" -%}
+    <article class="card post-card series-card" data-category="{{ sd.category | slugify }}">
+      <div class="card-meta-top">
+        <span class="pill pill-{{ sd.category | slugify }}">{{ sd.category }}</span>
+        <span class="pill pill-series">Series · {{ sp.size }} parts</span>
+      </div>
+      <h3 class="card-title"><a href="{{ sd.url | relative_url }}">{{ sd.title }}</a></h3>
+      <p class="card-excerpt">{{ sd.tagline }}</p>
+      <div class="card-meta"><span>Start with Part 1</span><span aria-hidden="true">·</span><span>{{ sp.first.date | date: '%b %-d, %Y' }}</span></div>
+    </article>
+    {%- endfor -%}
+    {%- for post in standalone -%}
+      {%- include post-card.html post=post -%}
+    {%- endfor -%}
+  </div>
+  <p class="empty-note" hidden>No articles in this topic yet.</p>
+</section>
