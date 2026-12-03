@@ -1,0 +1,18 @@
+text-classification-bayesian-networks:
+  title: "Text Classification and Bayesian Networks, Made Simple"
+  category: Machine Learning
+  tagline: "From word counts to spam filters to reasoning about causes, every number worked out by hand and checked in Python."
+  description: >-
+    A beginner-friendly 13-part series. The first half teaches a computer to read: bag of words,
+    TF-IDF and Multinomial Naive Bayes, ending with a working spam filter. The second half teaches it
+    to reason about causes with Bayesian networks, explaining away, and pgmpy.
+  url: /series/text-classification-bayesian-networks/
+  image: /assets/images/text-classification-bayesian-networks/01-series-roadmap.png
+  code: https://github.com/Mian-Basam/technical-blog-code/tree/main/text-classification-bayesian-networks
+  sections:
+    - title: "Half 1 · Teach a computer to read"
+      from: 1
+      to: 8
+    - title: "Half 2 · Reason about causes"
+      from: 9
+      to: 13
