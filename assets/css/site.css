@@ -330,6 +330,22 @@ a.pill:hover { text-decoration: none; filter: brightness(.97); }
 .callout-pic   { --cc: var(--c-pic);  --cb: var(--c-pic-bg); }
 .callout-try   { --cc: var(--c-try);  --cb: var(--c-try-bg); }
 .callout-src   { --cc: var(--c-src);  --cb: var(--c-src-bg); font-size: 15.5px; }
+.callout-pre   { --cc: #0891b2; --cb: color-mix(in srgb, #0891b2 8%, var(--bg)); }
+.callout-term  { --cc: #db2777; --cb: color-mix(in srgb, #db2777 7%, var(--bg)); }
+.callout-plain { --cc: #4f46e5; --cb: color-mix(in srgb, #4f46e5 7%, var(--bg)); }
+.callout-ex    { --cc: #0d9488; --cb: color-mix(in srgb, #0d9488 7%, var(--bg)); }
+.callout-recap { --cc: #059669; --cb: color-mix(in srgb, #059669 9%, var(--bg)); border: 1px solid color-mix(in srgb, #059669 30%, transparent); border-left-width: 4px; }
+.post-content blockquote.callout ul, .post-content blockquote.callout ol { margin: .5em 0 0; padding-left: 1.3em; }
+.post-content blockquote.callout li { margin: .3em 0; }
+.post-content blockquote.callout-term > p:first-child > strong:first-child::before { content: "📖"; text-transform: none; }
+.post-content blockquote.callout-pre > p:first-child > strong:first-child::before { content: "🎒"; }
+.post-content blockquote.callout-ex > p:first-child > strong:first-child::before { content: "🧪"; }
+.post-content blockquote.callout-recap > p:first-child > strong:first-child::before { content: "✅"; }
+.post-content blockquote.callout-key > p:first-child > strong:first-child::before { content: "💡"; }
+.post-content blockquote.callout-warn > p:first-child > strong:first-child::before { content: "⚠️"; }
+.post-content blockquote.callout-pic > p:first-child > strong:first-child::before { content: "🖼️"; }
+.post-content blockquote.callout-try > p:first-child > strong:first-child::before { content: "✏️"; }
+.post-content blockquote.callout-plain > p:first-child > strong:first-child::before { content: "🗣️"; }
 .callout-src a { font-weight: 600; }
 
 /* formula blocks */
