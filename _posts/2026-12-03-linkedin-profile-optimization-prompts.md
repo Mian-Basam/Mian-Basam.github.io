@@ -23,7 +23,7 @@ Below is the set of prompts I use. They share one **Context Block** so every ans
 <div style="font-weight:600;font-size:15px;margin-bottom:10px;color:#111827;">The workflow at a glance</div>
 <div style="text-align:center;padding:8px 12px;border-radius:8px;background:#111827;color:#fff;font-size:14px;margin-bottom:6px;">MY CONTEXT block</div>
 <div style="text-align:center;color:#6b7280;font-size:13px;margin-bottom:8px;">pasted above every prompt &#8595;</div>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;">
 <div style="border:2px solid #2563eb;border-radius:10px;background:#fff;padding:8px;">
 <div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#2563eb;margin-bottom:6px;">Step 1 · Diagnose</div>
 <div style="font-size:13px;color:#111827;background:#2563eb14;border-left:3px solid #2563eb;padding:4px 6px;margin:4px 0;border-radius:4px;">1 · Full Profile Audit</div>
