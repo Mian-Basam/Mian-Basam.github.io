@@ -4,11 +4,11 @@ title: "Bag of Words: Turning Text Into Numbers (Part 2)"
 date: 2026-12-03 10:02:00 +0500
 categories: [Machine Learning]
 tags: [machine-learning, nlp, bag-of-words, scikit-learn, python]
-description: Learn how a computer turns sentences into numbers with lower-casing, tokenisation, a vocabulary and bag-of-words vectors, built from scratch and with scikit-learn's CountVectorizer.
+description: A gentle, beginner-friendly guide to how a computer turns sentences into numbers by simply counting words, built step by step from scratch and then with scikit-learn's CountVectorizer.
 series: text-classification-bayesian-networks
 ---
 
-Machine learning models only understand **numbers**, not sentences. So before we can ask "is this message spam?", we must turn the message into a list of numbers. The simplest way to do it is surprisingly powerful: **count the words**.
+A computer cannot read. It only understands **numbers**. So before a computer can decide "is this message spam?", we must turn the message into numbers. The simplest way to do that is also surprisingly powerful: **count the words**.
 
 <!--more-->
 
@@ -16,21 +16,59 @@ Machine learning models only understand **numbers**, not sentences. So before we
 >
 > 📚 **Series:** Text Classification and Bayesian Networks, Made Simple · Part 2 of 13
 
-> **Picture it:** Cut a message into single words with scissors and throw them in a bag. You can no longer read the sentence, but you can still count: two "free", one "win", one "money". That bag already tells you a lot about whether the message is spam.
+<!-- -->
 
-That is literally why it's called a **bag of words**.
+> **Before you start:** You don't need any maths or machine learning knowledge. If you can count, you can follow this post. Knowing a little Python helps for the code at the end, but you can skip the code and still understand every idea.
+>
+> **You will learn:** what a "token", a "vocabulary" and a "bag of words" are, how to turn any sentence into a row of numbers, and what this simple trick forgets.
 
-## Step by step: from raw text to a count vector
+## Why do we need numbers at all?
+
+Think about how a calculator works. You can type `2 + 3`, but you cannot type "is this email rude?". Machine learning models are the same: they do maths, and maths needs numbers.
+
+So our job in this post is simple to describe:
+
+> **In plain English:** Take a sentence like "Win FREE money, free!" and turn it into a short list of numbers, in a way that keeps the useful information.
+
+## The idea in one picture: a bag
+
+> **Picture it:** Print a message on paper. Cut out every word with scissors and throw the pieces into a bag. Shake the bag. You can no longer read the sentence, because the order is gone. But you can still tip the bag out and count: two "free", one "win", one "money". That count already tells you a lot: this message is probably spam.
+
+That is literally why the method is called a **bag of words**. We keep *which* words appear and *how many times*, and we throw away the order.
+
+## Step by step: from a sentence to numbers
+
+Let's follow one message all the way: **"Win FREE money, free!"**
 
 ![From raw text to a count vector]({{ "/assets/images/text-classification-bayesian-networks/02-bow-pipeline.png" | relative_url }})
-*From raw text to a count vector, one step at a time.*
+*The journey from raw text to a list of counts, one small step at a time.*
 
-1. **Lower-case** everything, so "Free" and "free" count as the same word.
-2. **Tokenise**: split the text into words, called **tokens**. "win free money now" → `[win, free, money, now]`.
-3. *Optional:* remove **stop words** (very common words like "the", "a", "is"), punctuation and numbers.
-4. *Optional:* **stemming / lemmatisation**, which cuts words to a root: "winning", "wins" → "win".
+### Step 1: Make everything lower-case
 
-Here is steps 1 and 2 in Python, using a regular expression that keeps only letters and digits:
+To a computer, "Free", "FREE" and "free" are three different things, because the letters are different. But to us they mean the same word. So we turn everything into small letters first.
+
+> **Example:** "Win FREE money, free!" → "win free money, free!"
+
+### Step 2: Cut the sentence into words (tokenise)
+
+Now we split the sentence into separate words and drop the punctuation (commas, exclamation marks).
+
+> **New word: Token**
+> A token is one piece of text after cutting, usually one word. Cutting text into tokens is called **tokenising**.
+
+<!-- -->
+
+> **Example:** "win free money, free!" → `[win, free, money, free]` (4 tokens)
+
+### Step 3 (optional): Remove very common words
+
+Words like "the", "a", "is" and "at" appear in almost every sentence, so they don't help us tell messages apart. These are called **stop words**, and we can remove them. This step is optional.
+
+### Step 4 (optional): Cut words down to their root
+
+"winning", "wins" and "win" are really the same idea. Some programs trim words down to a root form ("win"). This is called **stemming** or **lemmatisation**. Also optional, and we won't need it in this series.
+
+Here are steps 1 and 2 in Python. Don't worry if you have never seen `re` before: it just finds every run of letters and digits in the text.
 
 {% raw %}
 ```python
@@ -43,53 +81,108 @@ tokenise("Win FREE money, free!")   # ['win', 'free', 'money', 'free']
 ```
 {% endraw %}
 
-## The vocabulary and the bag
+## The vocabulary: the list of every word we know
 
-Two new words you'll see everywhere:
+Now that we can cut a message into tokens, we need a fixed list of words to count against.
 
-- **Vocabulary V**: every *distinct* word seen in the **training** messages. **\|V\|** (read "size of V") is how many words it has.
-- **Bag of words (BoW)**: each message becomes a row of \|V\| numbers. Entry *j* counts how often vocabulary word *j* appears in the message.
+> **New word: Vocabulary**
+> The vocabulary (written **V**) is the list of every *different* word found in our **training** messages, the examples we learn from. **\|V\|** (read "size of V") is simply how many words are on that list.
+
+<!-- -->
+
+> **Example:** Suppose our training messages are:
+>
+> 1. "win free money, free!"
+> 2. "meeting tomorrow"
+>
+> Every different word, sorted alphabetically: **free, meeting, money, tomorrow, win**. So the vocabulary has 5 words, and \|V\| = 5.
+
+## The bag of words: one row of counts per message
+
+Now the main trick. For each message, we write one number for every vocabulary word: **how many times that word appears in the message**.
+
+> **New word: Bag of words (BoW)**
+> A way to represent a message as a row of \|V\| numbers. Number *j* in the row counts how often vocabulary word *j* appears in the message.
+
+<!-- -->
+
+> **Example:** Message 1, "win free money, free!"
+>
+> | Vocabulary word | free | meeting | money | tomorrow | win |
+> |---|---|---|---|---|---|
+> | Count | 2 | 0 | 1 | 0 | 1 |
+>
+> So the message becomes the numbers **2, 0, 1, 0, 1**. That's it. The sentence is now numbers.
+
+Do the same for every message and stack the rows. You get a table, also called a **matrix**:
 
 ![Bag-of-words matrix]({{ "/assets/images/text-classification-bayesian-networks/02-bow-matrix.png" | relative_url }})
-*Three messages, five vocabulary words. Each row is one message; each column is one word.*
+*Three messages and five vocabulary words. Each row is one message; each column is one word; each cell is a count.*
 
-For example, "win free money, free!" becomes `free=2, meeting=0, money=1, tomorrow=0, win=1`.
+> **Quick check:** Using the vocabulary {free, meeting, money, tomorrow, win}, what is the row for "free free free meeting"? *(Answer: 3, 1, 0, 0, 0.)*
 
-### Sparse vectors
+### Most of the numbers are zero
 
-Real vocabularies have tens of thousands of words, but one message uses only a handful, so almost every entry is 0. A vector that is mostly zeros is called **sparse**. scikit-learn stores it in a special "sparse matrix" format that only remembers the non-zero entries, which saves a huge amount of memory.
+A real vocabulary can have tens of thousands of words, but one message uses only a handful of them. So almost every number in a row is 0.
 
-> **Watch out:** scikit-learn's `CountVectorizer` keeps only tokens with **2 or more letters** by default. That is why "a" in "win a free phone now" never reaches the vocabulary. This is not a bug; it's the default `token_pattern`.
+> **New word: Sparse**
+> A list of numbers that is mostly zeros is called sparse. Python's scikit-learn library stores these cleverly by remembering only the non-zero numbers, which saves a lot of memory.
 
-## What a bag forgets: word order
+<!-- -->
 
-"dog bites man" and "man bites dog" go into the bag as the **same three words**, even though one is everyday life and the other is news.
+> **Watch out:** scikit-learn's `CountVectorizer` (the tool that builds bags of words for you) ignores words with only **one letter** by default. So "a" in "win a free phone now" never reaches the vocabulary. This is not a bug; it's simply the default setting.
 
-The fix is to also count **pairs of neighbouring words**, called **bigrams** (or n-grams in general). "dog bites man" contains the pairs "dog bites" and "bites man"; "man bites dog" contains "man bites" and "bites dog". Now the rows differ:
+## What does a bag forget? Word order
+
+Remember the shaken bag? Order is lost. That causes one famous problem:
+
+> **Example:** "dog bites man" and "man bites dog" contain exactly the same three words. In a bag of words, both become the same row: bites = 1, dog = 1, man = 1. But one is everyday life and the other is front-page news!
+
+### The fix: also count pairs of words
+
+Instead of only single words, we can also count **neighbouring pairs** of words.
+
+> **New word: Bigram (and n-gram)**
+> A bigram is two words that sit next to each other, like "dog bites". An n-gram is the same idea with *n* words in a row (a trigram is 3 words, and so on).
+
+- "dog bites man" contains the pairs **"dog bites"** and **"bites man"**.
+- "man bites dog" contains the pairs **"man bites"** and **"bites dog"**.
+
+Now the two rows are different, so the computer can tell the sentences apart.
 
 ![Unigrams vs bigrams]({{ "/assets/images/text-classification-bayesian-networks/02-bigrams.png" | relative_url }})
-*Left: single words give identical rows. Right: word pairs bring a little order back.*
+*Left: counting single words gives identical rows. Right: counting word pairs brings a little order back.*
 
-In scikit-learn this is one argument: `CountVectorizer(ngram_range=(1, 2))` counts single words **and** pairs.
+In scikit-learn, this is one setting: `CountVectorizer(ngram_range=(1, 2))` counts single words **and** pairs.
 
 ## Four flavours of bag of words
 
-| Variant | What each entry holds | Used for |
+You will meet these names later, so here they are side by side:
+
+| Variant | What each number means | Where it's used |
 |---|---|---|
-| Count BoW | How many times the word occurs | Multinomial Naive Bayes (this series) |
-| Binary BoW | 1 if the word appears at all, else 0 | Bernoulli Naive Bayes |
-| TF-IDF | Count × a weight that is small for words found almost everywhere | Search engines, many text models (Part 3) |
-| n-grams | Also counts runs of n words in a row, e.g. "not good" | Keeping a little word order |
+| Count BoW | How many times the word appears | Multinomial Naive Bayes (this series) |
+| Binary BoW | 1 if the word appears at all, otherwise 0 | Bernoulli Naive Bayes |
+| TF-IDF | A count that is turned down for words found almost everywhere | Search engines and many text models (Part 3) |
+| n-grams | Also counts runs of n words, like "not good" | Keeping a little word order |
 
-> **Key idea:** A bag of words throws away grammar and order but keeps *which words* appear and *how often*. For deciding "spam or not", that is usually enough.
+> **Key idea:** A bag of words throws away grammar and order, but keeps *which words* appear and *how often*. For questions like "spam or not?", that is usually enough.
 
-## Try it
+<!-- -->
 
-Write the count vector for "free free free meeting" using the vocabulary `{free, meeting, money, tomorrow, win}`. *(Answer: 3, 1, 0, 0, 0.)*
+> **Recap:**
+>
+> - Computers need numbers, so we turn each message into a row of counts.
+> - **Tokenise:** lower-case the text and cut it into words (tokens).
+> - **Vocabulary:** the list of every different word in the training messages; its size is \|V\|.
+> - **Bag of words:** for each message, count how often each vocabulary word appears.
+> - A bag forgets word order; counting **bigrams** (word pairs) brings some of it back.
 
 ## Full code
 
-The script below does everything in this post: preprocessing by hand, a bag of words from scratch, the same thing with scikit-learn, the 2-letter watch-out, and unigrams vs bigrams.
+The script below does everything in this post, in order: the preprocessing steps by hand, a bag of words built from scratch, the same thing with scikit-learn, the one-letter-word watch-out, and single words vs word pairs.
+
+> **In plain English:** If our hand-made table and scikit-learn's table come out identical, we have proved we understand exactly what scikit-learn does inside.
 
 {% raw %}
 ```python
@@ -197,7 +290,7 @@ man bites dog          1          0          0          1
 ```
 {% endraw %}
 
-Our hand-made table and scikit-learn's table are identical, which is the best proof that you now understand what `CountVectorizer` does inside.
+Our hand-made table and scikit-learn's table are identical. You now know exactly what `CountVectorizer` does behind the scenes: lower-case, cut into tokens, build the vocabulary, count.
 
 ---
 
