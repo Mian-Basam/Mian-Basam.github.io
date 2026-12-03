@@ -4,7 +4,7 @@ title: "Naive Bayes and Bayesian Networks: 6 Common Mistakes and How to Fix Them
 date: 2026-12-03 10:13:00 +0500
 categories: [Machine Learning]
 tags: [machine-learning, naive-bayes, bayesian-networks, debugging, python]
-description: The six mistakes students make most often with Naive Bayes and Bayesian networks, each shown wrong and then right with real numbers and runnable Python.
+description: The six mistakes beginners make most often with Naive Bayes and Bayesian networks, each explained simply and shown wrong and then right with real numbers and runnable Python.
 series: text-classification-bayesian-networks
 ---
 
@@ -16,67 +16,117 @@ We've covered a lot in this series. This last post collects the six mistakes I s
 >
 > 📚 **Series:** Text Classification and Bayesian Networks, Made Simple · Part 13 of 13
 
+<!-- -->
+
+> **Before you start:** This post reviews the whole series. Each mistake links back to the part that explains the idea, so you can jump back if something feels unfamiliar.
+>
+> **You will learn:** six mistakes to avoid, and two quick checks that catch almost all of them.
+
 ![Six common mistakes]({{ "/assets/images/text-classification-bayesian-networks/13-common-mistakes.png" | relative_url }})
 *Each panel shows the wrong version (red) next to the right one (green), using numbers from this series.*
 
-## The cheat table
+## The cheat sheet
 
-| Mistake | Why it is wrong | Do this instead |
+| Mistake | Why it's wrong | Do this instead |
 |---|---|---|
-| Forgetting to add \|V\| in the Laplace denominator | Probabilities no longer sum to 1 | (count + 1) / (total + \|V\|) |
-| Building the vocabulary from test messages too | Leakage: test information sneaks into training | Fit the vectoriser on training data only (use a pipeline) |
-| Multiplying probabilities in code | Long messages underflow to 0 | Add log-probabilities |
-| Dividing word counts by the number of messages | Multinomial NB counts word occurrences | Divide by the total number of words in the class |
-| Drawing arrows from effect to cause, or creating loops | The CPTs and factorisation no longer make sense | Arrows go cause → effect; check there is no loop |
-| Forgetting to normalise in enumeration | You get a joint probability, not an answer | Divide by P(evidence) |
+| Forgetting to add \|V\| at the bottom of Laplace smoothing | Probabilities no longer add up to 1 | (count + 1) / (total + \|V\|) |
+| Building the vocabulary from test messages too | Test information sneaks into training (cheating) | Build the vocabulary from training data only (use a pipeline) |
+| Multiplying probabilities in code | Long messages shrink to 0 (underflow) | Add log-probabilities |
+| Dividing word counts by the number of messages | Naive Bayes counts word *occurrences* | Divide by the total number of **words** in the class |
+| Drawing arrows from effect to cause, or making loops | The tables and the product rule stop making sense | Arrows go cause → effect; check there are no loops |
+| Forgetting to divide by P(evidence) | You get a "together" probability, not the answer | Divide by P(evidence) |
 
-Now each one in a bit more detail.
+Now each one, slowly.
 
-## 1. Forgetting \|V\| in the Laplace denominator
+## 1. Forgetting \|V\| in Laplace smoothing
 
-Adding 1 to the top but not \|V\| to the bottom feels harmless. It isn't. With the Food data (8 words, \|V\| = 6), the "probabilities" add up to **1.75**. A probability distribution must add up to 1, so every score you compute is now distorted.
+**What goes wrong:** you add 1 to the top of the fraction but forget to add \|V\| (the number of different words) to the bottom.
 
-**Fix:** (count + 1) / (total + \|V\|). We added 1 to each of \|V\| words, so the total grew by \|V\|. (Part 6)
+> **Example:** Food class: 8 words, \|V\| = 6.
+>
+> - **Wrong:** (count + 1) / 8. The "probabilities" add up to **1.75**.
+> - **Right:** (count + 1) / (8 + 6). They add up to exactly **1**.
+
+<!-- -->
+
+> **In plain English:** We added 1 to each of the 6 words, so the total grew by 6. The bottom of the fraction must grow too. (Part 6)
 
 ## 2. Building the vocabulary from test messages
 
-If you call `CountVectorizer().fit(train + test)`, the vocabulary contains words like "lottery" and "prize" that only appear in the test set. Your model has now "seen" the test data, and your accuracy will look better than it really is. This is called **data leakage**.
+**What goes wrong:** you build the word list from training **and** test messages together, e.g. `CountVectorizer().fit(train + test)`.
 
-**Fix:** fit the vectoriser on training data only. The easiest way is a pipeline: `make_pipeline(CountVectorizer(), MultinomialNB())`. Inside cross-validation, the pipeline rebuilds the vocabulary from each training fold automatically. (Part 8)
+> **New word: Data leakage**
+> When information from the test data sneaks into training. Your model then looks better than it really is, like a student who saw the exam questions in advance.
+
+<!-- -->
+
+> **Example:** The test message "free lottery prize" adds "lottery" and "prize" to the vocabulary, even though the model should never have seen them.
+
+**Fix:** build the vocabulary from training data only. The easiest way is a pipeline: `make_pipeline(CountVectorizer(), MultinomialNB())`. During cross-validation, the pipeline rebuilds the vocabulary from each training group automatically. (Part 8)
 
 ## 3. Multiplying probabilities in code
 
-Works in tiny examples, silently fails on real ones. A product of 500 probabilities of 0.001 is stored as **0.0**, and then every class ties at zero.
+**What goes wrong:** it works on tiny examples, then silently fails on real ones.
 
-**Fix:** add log-probabilities. 500 × ln(0.001) = **−3453.9**, a perfectly normal number, and the winner doesn't change. (Part 5)
+> **Example:**
+>
+> - **Wrong:** multiply 500 probabilities of 0.001 → stored as **0.0**. Every class ties at zero.
+> - **Right:** add their logs → 500 × ln(0.001) = **−3453.9**, a perfectly normal number, and the winner doesn't change.
+
+(Part 5)
 
 ## 4. Dividing by the number of messages
 
-P(pizza \| Food) is **not** 5 / 3 messages = 1.667. That's bigger than 1, which no probability can be. Multinomial Naive Bayes models **word occurrences**, so you divide by the total number of **words** in the class: 5 / 8 = **0.625**. (Part 4)
+**What goes wrong:** to get P(pizza \| Food), you divide the 5 "pizza"s by the 3 Food **messages**.
 
-## 5. Wrong arrows or loops in a Bayesian network
+> **Example:**
+>
+> - **Wrong:** 5 / 3 messages = **1.667**. That's bigger than 1, and no probability can be bigger than 1.
+> - **Right:** 5 / 8 words = **0.625**.
 
-Arrows mean "directly influences", so they go from **cause to effect**: Flu → Fever, not Fever → Flu. Drawn backwards, the CPTs ask strange questions ("given the fever, how likely is flu?") that are hard to estimate and break the clean factorisation.
+<!-- -->
 
-And a network must be **acyclic**: A → B → C → A is not allowed, because the product of CPTs would no longer describe a valid probability distribution. The code below includes a small loop detector. (Part 10)
+> **In plain English:** Multinomial Naive Bayes is about **words**, so divide by the total number of words in the class. (Part 4)
 
-## 6. Forgetting to normalise
+## 5. Wrong arrows, or loops, in a Bayesian network
 
-In "late to class", the sum of the matching rows is P(T = yes, L = yes) = **0.1638**. That's the probability of *being late and a jam*, not the probability of *a jam given that you're late*. Divide by P(L = yes) = 0.2718 to get the real answer, **0.6026**. (Parts 10 and 11)
+**What goes wrong:** arrows point the wrong way, or go round in a circle.
 
-> **Key idea:** Most of these mistakes produce numbers that *look* fine. Two quick sanity checks catch nearly all of them: **probabilities must be between 0 and 1**, and **every distribution must sum to 1**.
+> **Example:** Flu causes fever, so the arrow is **Flu → Fever**, not Fever → Flu. Drawn backwards, the tables ask strange questions ("given the fever, how likely is flu?") that are hard to fill in and break the product rule.
+
+And a Bayesian network must have **no loops**: A → B → C → A is not allowed, because the product of the tables would no longer describe valid probabilities. The code below includes a small loop detector. (Part 10)
+
+## 6. Forgetting to divide by P(evidence)
+
+**What goes wrong:** you add up the matching rows and stop there.
+
+> **Example:** In "late to class", the sum of the matching rows is **0.1638**. That's the chance of "being late **and** a traffic jam", not "a traffic jam, **given** that you're late". Divide by P(late) = 0.2718 to get the real answer: **0.6026**. (Parts 10 and 11)
+
+<!-- -->
+
+> **Key idea:** Most of these mistakes produce numbers that *look* fine. Two quick sanity checks catch nearly all of them:
+>
+> 1. **Every probability must be between 0 and 1.**
+> 2. **Every set of probabilities that covers all cases must add up to 1.**
 
 ## Where to go from here
 
-You now know how to:
+You can now:
 
 - turn text into numbers (bag of words, n-grams, TF-IDF),
 - classify it with Multinomial Naive Bayes, using logs and smoothing,
-- build and evaluate a real spam filter,
-- describe causes with a Bayesian network, and reason backwards with enumeration,
+- build and test a real spam filter,
+- describe causes with a Bayesian network, and reason backwards from clues,
 - explain "explaining away", and do it all in pgmpy.
 
-Good next steps: try the spam filter on a real dataset (such as the SMS Spam Collection), tune α with cross-validation, and build a Bayesian network for a problem you know well, like diagnosing why your laptop won't turn on.
+Good next steps: try the spam filter on a real dataset (such as the SMS Spam Collection), test different values of α with cross-validation, and draw a Bayesian network for a problem you know well, like "why won't my laptop turn on?".
+
+> **Recap:**
+>
+> - Smoothing: add \|V\| to the bottom. Vocabulary: training data only. Code: add logs.
+> - Naive Bayes divides by **words**, not messages.
+> - Bayesian networks: arrows go cause → effect, no loops, and always divide by P(evidence).
+> - Sanity checks: between 0 and 1, and adds up to 1.
 
 ## Full code
 
@@ -200,7 +250,7 @@ print(f"   RIGHT answer P(T=yes, L=yes) / P(L=yes) = {p_t_and_l / p_l:.4f}")
 ```
 {% endraw %}
 
-Thanks for following the series. If one part helped you, start again from Part 1 and try to compute every number by hand before reading it; that is the fastest way to make it stick.
+Thanks for following the series! If one part helped you, go back to Part 1 and try to work out every number by hand before reading it. That's the fastest way to make it stick.
 
 ---
 

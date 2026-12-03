@@ -4,11 +4,11 @@ title: "Build a Spam Filter With Naive Bayes in Python (Part 8)"
 date: 2026-12-03 10:08:00 +0500
 categories: [Machine Learning]
 tags: [machine-learning, naive-bayes, spam-filter, scikit-learn, python]
-description: Build a working spam filter with CountVectorizer and MultinomialNB, check its prediction by hand, see which words it finds spammy, and compare the Naive Bayes family.
+description: Build a working spam filter step by step with CountVectorizer and MultinomialNB, check one prediction by hand, see which words it finds spammy, and compare the Naive Bayes family. Beginner friendly.
 series: text-classification-bayesian-networks
 ---
 
-Everything so far has been warm-up. Now we build the real thing: a **spam filter** that reads short messages and says "spam" or "normal", gives a probability, and tells us which words it finds suspicious.
+Everything so far was warm-up. Now we build the real thing: a **spam filter** that reads short messages, says "spam" or "normal", gives a percentage, and even tells us which words it finds suspicious.
 
 <!--more-->
 
@@ -16,9 +16,20 @@ Everything so far has been warm-up. Now we build the real thing: a **spam filter
 >
 > 📚 **Series:** Text Classification and Bayesian Networks, Made Simple · Part 8 of 13
 
+<!-- -->
+
+> **Before you start:** This post puts together everything from Parts 2 to 7: counting words (bag of words), Naive Bayes, and Laplace smoothing. If you've read Part 7, you already know every calculation used here.
+>
+> **You will learn:** how to build a complete spam filter in about 50 lines of Python, how to check it by hand, how to measure how good it is, and how to see what it has learned.
+
+<!-- -->
+
+> **New word: Spam and ham**
+> **Spam** is unwanted junk messages. People in the field jokingly call normal, wanted messages **"ham"**.
+
 ## The data
 
-16 short messages, 8 spam and 8 normal. (People in the field call normal messages **"ham"**.)
+16 short messages: 8 spam and 8 normal.
 
 | Spam | Normal (ham) |
 |---|---|
@@ -31,16 +42,28 @@ Everything so far has been warm-up. Now we build the real thing: a **spam filter
 | you won cash prize click the link | call me when you reach home |
 | get rich fast free money | see you at the meeting |
 
-## The plan
+## The plan, in four boxes
 
 ![Spam filter pipeline]({{ "/assets/images/text-classification-bayesian-networks/08-spam-pipeline.png" | relative_url }})
 *Messages → word counts → Naive Bayes → probabilities.*
 
-scikit-learn lets us chain the word counter and the classifier into one object with `make_pipeline`. That matters: the **vocabulary is built from the training data only**, so test messages can't leak into training (a common mistake covered in Part 13).
+> **New word: Pipeline**
+> A chain of steps where the output of one step goes into the next. Here: first count the words, then feed the counts to Naive Bayes. scikit-learn's `make_pipeline` glues the steps together into one object.
 
-## Hand check: is "win free money" spam?
+Why a pipeline? It guarantees the **vocabulary is built from the training messages only**. Test messages must stay unseen, otherwise we'd be cheating (Part 13 explains this mistake, called "leakage").
 
-After tokenising, the vocabulary has **\|V\| = 52** words; the 8 spam messages contain **42** words and the 8 normal ones **38**. Priors are 8/16 = 0.5 each.
+## Check it by hand first: is "win free money" spam?
+
+Before trusting the computer, let's do one prediction ourselves.
+
+After cutting all 16 messages into words:
+
+- the vocabulary has **\|V\| = 52** different words,
+- the 8 spam messages contain **42** words in total,
+- the 8 normal messages contain **38** words in total,
+- the priors are 8/16 = **0.5** each.
+
+Now the smoothed likelihoods, using (count + 1) / (total + \|V\|):
 
 | Word | Count spam / normal | P(word \| spam) | P(word \| normal) |
 |---|---|---|---|
@@ -48,50 +71,70 @@ After tokenising, the vocabulary has **\|V\| = 52** words; the 8 spam messages c
 | free | 4 / 0 | 5/94 = 0.0532 | 1/90 = 0.0111 |
 | money | 3 / 0 | 4/94 = 0.0426 | 1/90 = 0.0111 |
 
-- spam: 0.5 × 0.0426 × 0.0532 × 0.0426 = **4.82 × 10⁻⁵**
-- normal: 0.5 × 0.0111 × 0.0111 × 0.0111 = **6.86 × 10⁻⁷**
+Multiply everything for each class:
 
-> P(spam) = 4.82 × 10⁻⁵ / (4.82 × 10⁻⁵ + 6.86 × 10⁻⁷) = **0.986**
+> **Example:**
+>
+> - spam: 0.5 × 0.0426 × 0.0532 × 0.0426 = **4.82 × 10⁻⁵**
+> - normal: 0.5 × 0.0111 × 0.0111 × 0.0111 = **6.86 × 10⁻⁷**
+>
+> Divide by the total: P(spam) = 4.82 × 10⁻⁵ / (4.82 × 10⁻⁵ + 6.86 × 10⁻⁷) = **0.986**, so **98.6% spam**.
 
-That is exactly what scikit-learn prints. Notice how Laplace smoothing (Part 6) quietly saves us here: "win" never appears in ham, but its probability is 1/90, not 0.
+That's exactly what scikit-learn prints. Notice how Laplace smoothing (Part 6) quietly saves us here: "win" never appears in a normal message, but its probability is 1/90, not 0.
 
-## How well does it work?
+## How good is it?
 
-With only 16 messages we can't afford a big test set, so we use **4-fold cross-validation**: train on 12 messages, test on the other 4, repeat 4 times, and average. Accuracy: **0.94** (15 of 16 correct).
+To know if a model is good, we must test it on messages it hasn't trained on. But we only have 16 messages, so we can't spare many for testing.
 
-Then we train on all 16 and try messages it has never seen:
+> **New word: Cross-validation**
+> A fair way to test with little data. Split the data into 4 groups. Train on 3 groups (12 messages) and test on the 4th (4 messages). Repeat 4 times, so every message gets tested once, then average the results. This is called **4-fold cross-validation**.
+
+Result: **0.94 accuracy**, meaning 15 of the 16 messages were classified correctly.
+
+Then we train on all 16 messages and try some it has never seen:
 
 ![P(spam) for new messages]({{ "/assets/images/text-classification-bayesian-networks/08-spam-new-messages.png" | relative_url }})
 *P(spam) for four messages the filter has never seen.*
 
-"you won a free lecture" is flagged as spam (0.908). Fair enough: "won" and "free" are classic spam words and the model has never seen "lecture".
+> **Watch out:** "you won a free lecture" is flagged as spam (90.8%). Fair enough: "won" and "free" are classic spam words, and the model has never seen "lecture". Small training sets make funny mistakes like this.
 
 ## What did the filter learn?
 
-For each word, we can compare how likely it is in spam vs normal messages:
+We can ask the model, for each word: how much more likely is it in spam than in normal messages?
 
 > ln P(word \| spam) − ln P(word \| normal)
 
-Positive = pushes toward spam, negative = pushes toward normal.
+<!-- -->
+
+> **In plain English:** A **positive** number means the word pushes the message toward spam. A **negative** number pushes it toward normal. The bigger the number, the stronger the push.
 
 ![Spammy and normal words]({{ "/assets/images/text-classification-bayesian-networks/08-spam-words.png" | relative_url }})
-*The words that push most strongly towards spam (red) or normal (green).*
+*The words that push most strongly toward spam (red) or normal (green).*
 
-> **Key idea:** Look at "at": it is the most "normal" word only because it happened to appear in three normal messages and no spam. With 16 messages, chance matters a lot. Real spam filters learn from millions of emails.
+> **Key idea:** Look at "at": it's the most "normal" word only because it happened to appear in three normal messages and no spam. With just 16 messages, luck matters a lot. Real spam filters learn from millions of emails.
 
 ## The Naive Bayes family
 
-| Variant | Features | Typical use |
+Multinomial Naive Bayes has some relatives. You'll see these names in libraries:
+
+| Variant | What it looks at | Typical use |
 |---|---|---|
-| Multinomial NB | Word counts | Text classification (default choice) |
-| Bernoulli NB | Present / absent | Short texts; it also penalises words that are missing |
-| Gaussian NB | Continuous values | Numeric data (e.g. Iris) |
-| Categorical NB | Categories | Tabular data like "Play Tennis" |
-| Complement NB | Counts | Text where one class is much bigger |
+| Multinomial NB | Word counts | Text classification (the default choice) |
+| Bernoulli NB | Word present or absent | Short texts; also notices words that are *missing* |
+| Gaussian NB | Measurements (decimals) | Numeric data, like flower sizes |
+| Categorical NB | Categories | Tables like "Weather: sunny / rainy" |
+| Complement NB | Word counts | Text where one class is much bigger than the other |
 
-On our 16 messages, all three text variants (Multinomial, Complement, Bernoulli) score 0.94 with 4-fold cross-validation. With only 16 messages, one message is worth 6 percentage points, so don't read much into small differences.
+On our 16 messages, all three text variants (Multinomial, Complement, Bernoulli) score 0.94. With so little data, one message is worth 6 percentage points, so don't read much into small differences.
 
-**Real-world uses:** spam filtering, sentiment analysis (good or bad review?), news topic classification, language detection, and Urdu / English text categorisation.
+**Where this is used in real life:** spam filtering, sentiment analysis (is this review good or bad?), news topic classification, language detection, and sorting Urdu or English text.
+
+> **Recap:**
+>
+> - A **pipeline** chains "count words" and "Naive Bayes" into one model, and keeps test messages unseen.
+> - We checked "win free money" by hand and got **98.6% spam**, matching scikit-learn.
+> - **Cross-validation** tests fairly with little data: accuracy 0.94.
+> - We can read the model's mind: words like "free", "win", "money" push toward spam.
 
 ## Full code
 

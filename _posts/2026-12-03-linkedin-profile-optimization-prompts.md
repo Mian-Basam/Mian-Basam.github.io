@@ -4,20 +4,39 @@ title: "LinkedIn Profile Optimization Prompts"
 date: 2026-12-03
 categories: [Career Growth]
 tags: [linkedin, prompts, ai, career, personal-branding]
-description: Seven copy-paste AI prompts to audit and rewrite your LinkedIn headline, About, Experience and skills, plus a reusable context block that keeps the output grounded in your real achievements.
+description: Seven copy-paste AI prompts, explained for complete beginners, to check and rewrite your LinkedIn headline, About, Experience and skills, plus a fill-in context block that keeps the AI honest about your real achievements.
 ---
 
-Most people rewrite their LinkedIn profile once, get bored halfway through, and leave a headline that says "Software Engineer at Company". AI assistants like Claude can do the heavy lifting, but only if you give them the right context and the right constraints. Otherwise you get buzzword soup and invented metrics.
+Most people write their LinkedIn profile once, get bored halfway through, and leave a headline that just says "Software Engineer at Company". AI assistants like Claude can do the heavy lifting, but only if you give them the right information and clear rules. Otherwise you get empty buzzwords and made-up numbers.
 
-Below is the set of prompts I use. They share one **Context Block** so every answer stays grounded in your real experience, and each prompt has rules that stop the model from making things up.
+Below are the seven prompts I use, explained step by step. They all share one **Context Block** (your details, filled in once), and each prompt has rules that stop the AI from inventing things.
 
 <!--more-->
 
-## How to use
+> **Before you start:** You need a LinkedIn profile (even a basic one) and access to an AI chat assistant such as Claude. No technical knowledge needed: if you can copy and paste, you can use these.
+>
+> **You will learn:** what a prompt is, how to fill in the Context Block, which prompt to use for which part of your profile, and in what order.
 
-1. Fill in the Context Block once with your details.
-2. Paste the Context Block above any prompt below, then send it to Claude.
-3. Recommended order: **1 → 2 → 5 → 3 → 6 → 7 → 4**.
+## A few words first
+
+> **New word: Prompt**
+> The message or instructions you type into an AI assistant. A good prompt says **who the AI should act as**, **what you want**, and **the rules to follow**.
+
+<!-- -->
+
+> **New word: Keywords**
+> The words recruiters type into LinkedIn's search box, like "Python developer" or "project manager". If those words are in your profile, you show up in more searches.
+
+<!-- -->
+
+> **Picture it:** Asking an AI to "improve my LinkedIn" with no details is like asking a tailor to make you a suit without measuring you. The Context Block is the measuring tape: it gives the AI your real size, so the result fits.
+
+## How to use these prompts
+
+1. Fill in the Context Block **once** with your own details (see the example below).
+2. Copy the Context Block, paste it into the AI chat, then paste **one** prompt underneath it, and send.
+3. Read the answer, keep what fits you, and edit anything that doesn't sound like you.
+4. Work through the prompts in this order: **1 → 2 → 5 → 3 → 6 → 7 → 4**.
 
 <div class="prompt-flow" style="margin:1.5em 0;padding:16px;border:1px solid #e5e7eb;border-radius:12px;background:#f9fafb;font-family:inherit;">
 <div style="font-weight:600;font-size:15px;margin-bottom:10px;color:#111827;">The workflow at a glance</div>
@@ -45,7 +64,11 @@ Below is the set of prompts I use. They share one **Context Block** so every ans
 </div>
 </div></div>
 
-## Step 0: Context Block (paste above every prompt)
+> **In plain English:** First find out what's weak (audit and keywords), then fix the parts people see first (headline, opening line), then write the longer sections (About, Experience), and practise saying it out loud last.
+
+## Step 0: The Context Block (paste above every prompt)
+
+This is your "information sheet" for the AI. Replace everything in [square brackets] with your own details.
 
 ```
 MY CONTEXT
@@ -58,7 +81,25 @@ MY CONTEXT
 - Current profile: [PASTE FULL PROFILE TEXT]
 ```
 
+> **Example:** Here's how a fictional junior developer, "Sara", might fill it in:
+>
+> - Target role(s): Junior Frontend Developer
+> - Target industry/companies: EdTech startups, remote roles
+> - Years of experience: 1
+> - Top 3 strengths: React, clear communication, fast learner
+> - Proof points: built a booking app used by 300 students; cut page load time from 4s to 1.5s
+> - Tone: friendly and confident, not salesy
+> - Current profile: (her full profile text pasted here)
+
+<!-- -->
+
+> **Watch out:** Only write **real** numbers in "Proof points". If you don't have one yet, leave it out. The prompts tell the AI to use placeholders like [X%] instead of inventing numbers, so you'll know exactly what to measure.
+
 ## 1. Full Profile Audit
+
+**What it does:** gives each section of your profile a score out of 10, lists the three most important fixes, and writes improved versions you can paste.
+
+**Use it when:** you're starting out and want to know where your profile is weakest.
 
 ```
 Act as a LinkedIn profile strategist who has reviewed thousands of profiles for technical recruiters.
@@ -72,7 +113,13 @@ Using MY CONTEXT, audit my profile and return:
 Rules: Do not invent metrics, employers or achievements. If a section needs numbers I didn't give, use a placeholder like [X%] and tell me what to measure. Avoid buzzwords: "passionate", "results-driven", "dynamic", "guru", "ninja".
 ```
 
+> **In plain English:** "Act like an expert who checks LinkedIn profiles for tech recruiters. Score my profile, tell me the top fixes, rewrite each part, and list the search words recruiters would use. Don't make anything up, and avoid buzzwords."
+
 ## 2. Keyword Optimization
+
+**What it does:** finds the search words recruiters use for your target job, shows which ones are missing from your profile, and rewrites only the sentences that need them.
+
+**Use it when:** your profile looks fine but you don't get found in searches.
 
 ```
 Act as a recruiter-search (LinkedIn Recruiter) SEO specialist.
@@ -86,7 +133,14 @@ Using MY CONTEXT:
 Rules: Use each keyword at most twice across the profile. Every sentence has to read naturally to a human first.
 ```
 
+> **Example:** For "Junior Frontend Developer", the AI might list keywords like *React*, *JavaScript*, *responsive design* and *REST APIs*, then show: **Before:** "I build websites." → **After:** "I build responsive websites with React and JavaScript."
+
 ## 3. Unique Value Proposition
+
+> **New word: Unique Value Proposition (UVP)**
+> One short sentence that says **who you help**, **what result you bring**, and **what makes you different**. It's the first thing people read in your About section.
+
+**What it does:** writes 5 different opening lines in 5 different styles, then recommends the best one.
 
 ```
 Act as a personal branding strategist.
@@ -100,7 +154,13 @@ Use a different angle for each one: outcome-led, expertise-led, story-led, contr
 Then say which one you'd pick for my target role, and why.
 ```
 
+> **In plain English:** LinkedIn only shows the first two lines of your About section before "see more". This prompt makes those two lines strong enough that people click.
+
 ## 4. 30-Second Pitch
+
+**What it does:** writes a short spoken introduction (about 80 words) in two versions: a relaxed one for networking events and a polished one for interviews.
+
+**Use it when:** you need to answer "tell me about yourself" in a call, an event or a video.
 
 ```
 Act as a career storyteller and pitch coach.
@@ -115,7 +175,11 @@ B) Polished, for interviews
 It should sound natural when said out loud: short sentences, no jargon stacking. Bold the one line I should emphasize most.
 ```
 
+> **Quick check:** Why is this prompt last in the order? *(Because your pitch should match your finished profile, so you write the profile first.)*
+
 ## 5. Headline
+
+**What it does:** writes 5 headline options using 5 different formulas, and puts the most important keywords in the first 60 characters, which is all that shows in search results and on phones.
 
 ```
 Act as a LinkedIn personal branding expert.
@@ -132,7 +196,11 @@ Use a different formula for each:
 For each, add one line on who it appeals to. Then recommend one.
 ```
 
+> **Example:** A "Role \| Specialty \| Proof point" headline for Sara might be: *Junior Frontend Developer \| React & JavaScript \| Built a booking app used by 300 students*.
+
 ## 6. About Section
+
+**What it does:** writes your full About section (200 to 260 words) in a clear structure: a hook, what you do, your achievements, how you work, your key skills, and how to contact you.
 
 ```
 Act as a top-tier LinkedIn copywriter.
@@ -149,7 +217,11 @@ Tone: warm, clear, confident. Short paragraphs, easy to skim on mobile.
 Rules: Only use facts I gave you. Mark anything missing with [placeholder].
 ```
 
+> **In plain English:** Short paragraphs, real numbers, and a clear ending. Anything you didn't provide is marked [placeholder], so the AI never invents facts about you.
+
 ## 7. Experience Section
+
+**What it does:** rewrites each job as a one-line summary plus 3 to 5 bullet points in the form **action + what you did + result + tool used**.
 
 ```
 Act as a resume and LinkedIn optimization specialist.
@@ -168,6 +240,15 @@ Rules:
 After the rewrite, list any questions whose answers would make the bullets stronger.
 ```
 
+> **Example:** **Before:** "Worked on the website." → **After:** "Rebuilt the student booking page in React, cutting load time from 4s to 1.5s."
+
 ## Wrapping up
 
-The trick isn't any single prompt. It's the shared context plus the "don't invent anything" rules. Run the audit first, fix keywords and the headline next, and leave the spoken pitch for last, once the written profile is solid.
+The trick isn't any single prompt. It's the **shared Context Block** plus the **"don't invent anything" rules**. Run the audit first, fix keywords and the headline next, and leave the spoken pitch for last, once the written profile is solid.
+
+> **Recap:**
+>
+> - A **prompt** = who the AI should be + what you want + rules.
+> - Fill the **Context Block** once with real details, and paste it above every prompt.
+> - Follow the order **1 → 2 → 5 → 3 → 6 → 7 → 4**: find problems, fix what's seen first, then write the long sections.
+> - Always read and edit the AI's answer so it sounds like you, and never accept invented numbers.

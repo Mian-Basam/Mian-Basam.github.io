@@ -4,35 +4,53 @@ title: "Building an AI Application Using CrewAI"
 date: 2026-11-20
 categories: [Artificial Intelligence]
 tags: [python, crewai, ai-agents, llm]
-description: Build a multi-agent research-and-writing app with CrewAI, covering agents, tasks, tools, task context and sequential processes.
+description: A beginner-friendly guide to building a small "team" of AI agents with CrewAI - a researcher that searches the web and a writer that turns the research into a blog post - explaining agents, tasks, tools and crews step by step.
 ---
 
-A single LLM prompt can write a decent paragraph. But ask it to research a topic, check facts, outline a post and write it, all in one go, and quality drops fast. The model is juggling too many jobs at once.
+One AI prompt can write a decent paragraph. But ask it to research a topic, check the facts, plan a post *and* write it, all in one go, and quality drops quickly. The AI is juggling too many jobs at once.
 
-**Multi-agent frameworks** split that work across specialized agents, each with a focused role. **CrewAI** is one of the most approachable: you describe agents and tasks in plain Python, and it handles passing work between them.
+**Multi-agent frameworks** split that work between several AI "workers", each with one focused job. **CrewAI** is one of the easiest to start with: you describe your workers and their jobs in plain Python, and it passes the work between them.
 
-In this tutorial, we'll build a small app where a **researcher** agent gathers information on a topic and a **writer** agent turns it into a blog post.
+In this tutorial we'll build a small app where a **researcher** searches the web about a topic, and a **writer** turns that research into a blog post.
 
 <!--more-->
 
 > 📦 **Full source code:** the complete, runnable project for this tutorial is on GitHub at [technical-blog-code/crewai-research-writer](https://github.com/Mian-Basam/technical-blog-code/tree/main/crewai-research-writer).
 
-## Core concepts
+<!-- -->
 
-CrewAI has four building blocks:
+> **Before you start:** You need Python 3.10+ and an OpenAI API key. Basic Python (variables, lists, functions) is enough. All AI terms are explained as we go.
+>
+> **You will learn:** what an AI agent is, how to give agents roles and tasks, how one agent hands work to another, and how to add a reviewer.
 
-| Concept | What it is |
-|---|---|
-| **Agent** | An LLM with a role, a goal and a backstory that shapes its behavior |
-| **Task** | A specific piece of work with a description and an expected output |
-| **Tool** | A capability an agent can use, like web search or reading a file |
-| **Crew** | A team of agents working through tasks using a **process** |
+## The idea in one picture
 
-The simplest process is **sequential**: tasks run in order, and each task can see the output of earlier ones.
+> **Picture it:** Think of a small newspaper team. A **researcher** finds the facts and writes notes. A **writer** turns those notes into an article. An **editor** checks the article. Each person is good at one thing, and the work flows from one to the next. CrewAI lets you build this team out of AI.
+
+<!-- -->
+
+> **New word: LLM**
+> A Large Language Model, the kind of AI behind ChatGPT. You give it text instructions; it gives you text back.
+
+<!-- -->
+
+> **New word: Agent**
+> An LLM given a specific **role** ("researcher"), a **goal**, and a **backstory** that shapes how it behaves. It can also be given **tools**.
+
+## The four building blocks
+
+| Concept | What it is | Newspaper version |
+|---|---|---|
+| **Agent** | An LLM with a role, a goal and a backstory | A team member |
+| **Task** | One piece of work, with a description and the expected result | An assignment |
+| **Tool** | Something an agent can use, like web search | A phone or the internet |
+| **Crew** | The team of agents working through the tasks | The whole newsroom |
+
+The simplest way of working is **sequential**: tasks run one after another, and each task can see the results of earlier ones.
 
 ## Setup
 
-CrewAI requires Python 3.10 or newer.
+CrewAI needs Python 3.10 or newer. Create a virtual environment (a private folder for this project's packages) and install CrewAI:
 
 ```bash
 python -m venv .venv
@@ -40,16 +58,18 @@ source .venv/bin/activate
 pip install crewai crewai-tools
 ```
 
-We'll use an OpenAI model for the agents and the Serper API for web search (it has a free tier):
+We'll use an OpenAI model for the agents, and the Serper API for web search (it has a free plan). Set both keys as environment variables:
 
 ```bash
 export OPENAI_API_KEY="sk-..."
 export SERPER_API_KEY="..."
 ```
 
-## Step 1: Define the agents
+> **Watch out:** Never paste real API keys into your code or share them. Anyone with your key can use your account.
 
-Good agent definitions are specific. "Researcher" is vague; "Senior technical researcher who verifies claims against primary sources" gives the model a clear standard to work toward.
+## Step 1: Create the agents
+
+The more specific an agent's description, the better it behaves. "Researcher" is vague. "Senior technical researcher who checks claims against official sources" gives the AI a clear standard to aim for.
 
 ```python
 # crew_app.py
@@ -85,13 +105,19 @@ writer = Agent(
 )
 ```
 
-The `{topic}` placeholders get filled in when we start the crew, so the same agents work for any subject.
+> **In plain English:**
+>
+> - `llm` picks the AI model. A low **temperature** (0.3) makes answers more focused and less random.
+> - The **researcher** gets the search tool so it can look things up.
+> - The **writer** has no tools: its only job is to write from the research it receives.
 
-Notice that only the researcher has the search tool. Limiting tools per agent keeps each one focused and makes its behavior easier to predict.
+The `{topic}` placeholders are filled in when we start the crew, so the same agents work for any subject.
 
-## Step 2: Define the tasks
+> **Key idea:** Only give each agent the tools it really needs. Fewer tools keep it focused and make its behaviour easier to predict.
 
-Each task needs a `description` (what to do) and an `expected_output` (what "done" looks like). The expected output matters more than it looks: it's the main lever you have over format and quality.
+## Step 2: Create the tasks
+
+Each task needs two things: a `description` (what to do) and an `expected_output` (what "done" looks like).
 
 ```python
 research_task = Task(
@@ -120,9 +146,15 @@ writing_task = Task(
 )
 ```
 
-The `context=[research_task]` line is what connects the two agents: the writer receives the researcher's brief as input. `output_file` saves the final result to disk.
+> **In plain English:** "Researcher: find 5 to 8 facts about the topic, each with its source. Writer: use those facts to write a 600 to 900 word beginner-friendly post, and save it to `output/post.md`."
 
-## Step 3: Assemble and run the crew
+<!-- -->
+
+> **Key idea:** `expected_output` is your most powerful control over quality. Be as specific as a teacher setting an assignment: length, sections, format.
+
+The line `context=[research_task]` is what connects the two agents: it hands the researcher's notes to the writer.
+
+## Step 3: Build the crew and run it
 
 ```python
 crew = Crew(
@@ -138,17 +170,19 @@ if __name__ == "__main__":
     print(result.raw)
 ```
 
+> **In plain English:** "Make a team of the researcher and writer, do the research task and then the writing task, in that order. Start it with the topic 'Python's asyncio library' and print the final post."
+
 Run it:
 
 ```bash
 python crew_app.py
 ```
 
-With `verbose=True` you'll see each agent's reasoning, the search queries the researcher runs, and the handoff to the writer. The finished post lands in `output/post.md`.
+Because `verbose=True`, you'll see each agent "thinking" out loud: the searches the researcher runs, and the moment the work is handed to the writer. The finished post is saved in `output/post.md`.
 
 ## Step 4: Add a reviewer
 
-The real power of agents shows when you add a quality check. A third agent can review the draft against the research and fix anything unsupported:
+Agents really shine when you add a quality check. A third agent, an **editor**, can compare the draft with the research and fix anything that isn't supported:
 
 ```python
 editor = Agent(
@@ -174,21 +208,33 @@ editing_task = Task(
 )
 ```
 
-Add `editor` and `editing_task` to the crew's lists, and you have a three-stage pipeline: research, write, review.
+> **Example:** If the writer claims "asyncio is 10× faster than threads" but the research brief never said that, the editor removes the claim.
+
+Add `editor` to the crew's `agents` list and `editing_task` to its `tasks` list, and you have a three-step pipeline: research → write → review.
 
 ## Tips for reliable crews
 
-- **Write expected outputs like acceptance criteria.** Word counts, sections and formats all help.
-- **Give each agent the fewest tools it needs.** More tools mean more chances to wander.
+- **Write expected outputs like a checklist.** Word counts, sections and formats all help.
+- **Give each agent as few tools as possible.** More tools mean more chances to wander off.
 - **Use a lower temperature** for research and editing, and a slightly higher one for creative writing.
-- **Pass context explicitly** with `context=[...]` rather than relying on task order alone, so dependencies are obvious when you read the code.
-- **Watch costs.** Every agent step is one or more LLM calls. Start with a small model and upgrade only the agents that need it.
+- **Pass context explicitly** with `context=[...]`, so it's obvious which task depends on which.
+- **Watch your costs.** Every agent step is one or more paid AI calls. Start with a small model, and upgrade only the agents that need it.
 
-## When to use multi-agent systems
+## When should you use several agents?
 
-Multi-agent setups shine when a job naturally breaks into stages with different skills, such as research, drafting and review, or triage, investigation and reporting. For a single, well-defined transformation (summarize this, translate that), a single well-written prompt is simpler, cheaper and faster.
+Multi-agent setups shine when a job naturally splits into stages that need different skills: research, writing and reviewing; or sorting, investigating and reporting. For one simple job ("summarise this", "translate that"), a single well-written prompt is simpler, cheaper and faster.
 
-CrewAI makes the multi-agent case easy to try. Start with two agents, get the handoff working, then add roles only when you can point to a quality problem they solve.
+> **Quick check:** Which line passes the researcher's notes to the writer? *(`context=[research_task]` in the writing task.)*
+
+<!-- -->
+
+> **Recap:**
+>
+> - An **agent** is an AI with a role, goal, backstory and (optionally) tools.
+> - A **task** is one assignment with a clear expected result.
+> - A **crew** runs the tasks in order; `context` hands results from one task to the next.
+> - Adding an **editor** agent improves quality by checking the draft against the research.
+> - Start with two agents, and add more only when they fix a real problem.
 
 ---
 

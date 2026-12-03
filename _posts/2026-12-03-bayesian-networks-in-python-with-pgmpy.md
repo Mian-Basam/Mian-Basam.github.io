@@ -4,11 +4,11 @@ title: "Hands-On: Bayesian Networks in Python With pgmpy (Part 12)"
 date: 2026-12-03 10:12:00 +0500
 categories: [Machine Learning]
 tags: [machine-learning, bayesian-networks, pgmpy, python]
-description: Build the sprinkler and late-to-class Bayesian networks in pgmpy, understand TabularCPD's layout, query them with Variable Elimination, verify against hand calculations and learn CPTs from data.
+description: A beginner-friendly, step-by-step guide to building the sprinkler and late-to-class Bayesian networks in pgmpy, reading TabularCPD tables, asking questions with Variable Elimination, checking against hand calculations, and learning tables from data.
 series: text-classification-bayesian-networks
 ---
 
-So far we computed everything ourselves. For real projects you'll use a library. In Python the standard one for Bayesian networks is **pgmpy**. This post walks through it slowly, explains the one confusing part (how tables are laid out), and checks every answer against our hand calculations.
+So far we computed everything ourselves. For real projects, you'll use a library. In Python, the standard library for Bayesian networks is **pgmpy**. This post walks through it slowly, explains the one confusing part (how the tables are laid out), and checks every answer against our hand calculations.
 
 <!--more-->
 
@@ -16,7 +16,20 @@ So far we computed everything ourselves. For real projects you'll use a library.
 >
 > 📚 **Series:** Text Classification and Bayesian Networks, Made Simple · Part 12 of 13
 
+<!-- -->
+
+> **Before you start:** You should know what a Bayesian network is (Part 10: circles, arrows and small tables) and have Python installed. Knowing the sprinkler example from Part 11 helps, because we rebuild it here.
+>
+> **You will learn:** the five steps to build and question a Bayesian network in pgmpy, how to read pgmpy's tables, and how to let pgmpy learn the tables from data.
+
+<!-- -->
+
+> **New word: Library**
+> Ready-made code someone else wrote that you can use in your own programs. pgmpy is a free Python library for probability diagrams ("PGM" stands for Probabilistic Graphical Models).
+
 ## Install
+
+Run this once in your terminal:
 
 {% raw %}
 ```bash
@@ -24,16 +37,18 @@ pip install numpy pandas scikit-learn pgmpy
 ```
 {% endraw %}
 
-> **Watch out:** Recent versions of pgmpy (1.0 and later) need **Python 3.10 or newer**. On Python 3.9 the import fails with <code>TypeError: unsupported operand type(s) for &#124;</code>. Upgrade Python, or install an older pgmpy. In older pgmpy the model class is called `BayesianNetwork` instead of `DiscreteBayesianNetwork`; the code below handles both.
+> **Watch out:** pgmpy 1.0 and later needs **Python 3.10 or newer**. On Python 3.9 the import fails with <code>TypeError: unsupported operand type(s) for &#124;</code>. Upgrade Python, or install an older pgmpy. In older pgmpy the model class is called `BayesianNetwork` instead of `DiscreteBayesianNetwork`; the code below handles both.
 
 ## The five steps
 
 ![pgmpy workflow]({{ "/assets/images/text-classification-bayesian-networks/12-pgmpy-workflow.png" | relative_url }})
-*Building and querying a Bayesian network in pgmpy.*
+*Building and questioning a Bayesian network in pgmpy.*
 
-### 1. Draw the DAG
+We'll rebuild the sprinkler network from Part 11: Rain → Sprinkler, Rain → Wet, Sprinkler → Wet.
 
-You give the model a list of arrows (parent, child):
+### Step 1: Draw the diagram (the DAG)
+
+You give pgmpy a list of arrows, each written as (parent, child):
 
 {% raw %}
 ```python
@@ -41,14 +56,16 @@ model = BN([("Rain", "Sprinkler"), ("Rain", "Wet"), ("Sprinkler", "Wet")])
 ```
 {% endraw %}
 
-### 2. Write the CPTs with `TabularCPD`
+> **In plain English:** "Rain affects Sprinkler, Rain affects Wet, Sprinkler affects Wet."
 
-This is the part that confuses everyone, so let's be careful. States are numbered: **0 = False, 1 = True**.
+### Step 2: Write the tables with `TabularCPD`
 
-- Each **row** is one state of the variable.
+This is the part that confuses everyone, so let's go slowly. pgmpy numbers the states: **0 = False (no), 1 = True (yes)**.
+
+- Each **row** is one state of the variable (row 0 = "no", row 1 = "yes").
 - Each **column** is one combination of the parents' states.
-- The **first** parent in `evidence` changes **slowest**.
-- Every **column must sum to 1**.
+- The **first** parent listed changes **slowest** across the columns.
+- Every **column must add up to 1** (because "no" + "yes" covers all cases).
 
 ![TabularCPD layout]({{ "/assets/images/text-classification-bayesian-networks/12-tabularcpd-layout.png" | relative_url }})
 *The Wet table: columns go (S=0,R=0), (S=0,R=1), (S=1,R=0), (S=1,R=1).*
@@ -61,9 +78,9 @@ cpd_w = TabularCPD("Wet", 2, [[1.0, 0.2, 0.1, 0.01],   # Wet=0
 ```
 {% endraw %}
 
-Compare it with the sprinkler CPT from Part 11: P(W = yes \| S = no, R = yes) = 0.80 is row 1, column 2. `evidence_card=[2, 2]` says each parent has 2 states.
+> **Example:** Find P(Wet = yes \| Sprinkler = no, Rain = yes) in the table above. Row 1 (Wet = yes), column 2 (S=0, R=1): **0.8**. That matches the sprinkler table from Part 11. `evidence_card=[2, 2]` just says "each parent has 2 states".
 
-### 3. Attach and 4. check
+### Steps 3 and 4: Attach the tables and check them
 
 {% raw %}
 ```python
@@ -72,7 +89,9 @@ model.check_model()   # True if every table matches the graph and columns sum to
 ```
 {% endraw %}
 
-### 5. Ask questions
+> **In plain English:** `check_model()` is a safety check. It returns `True` only if every table fits the diagram and every column adds up to 1.
+
+### Step 5: Ask questions
 
 {% raw %}
 ```python
@@ -81,13 +100,18 @@ infer.query(["Rain"], evidence={"Wet": 1})
 ```
 {% endraw %}
 
-**Variable Elimination** is a smarter version of enumeration (Part 10). Instead of listing every row of the joint, it sums out variables **one at a time**, reusing partial results. Same answers, much faster on bigger networks.
+> **In plain English:** "Given that the grass is wet (Wet = 1), how likely is rain?"
+
+<!-- -->
+
+> **New word: Variable Elimination**
+> pgmpy's method for answering questions. It's a smarter version of enumeration (Part 10). Instead of listing every row, it adds up one variable at a time and reuses partial results. Same answers, much faster on big networks.
 
 ## Checking pgmpy against our hand calculations
 
-We build both networks from this series and compare seven queries with the numbers from Parts 10 and 11. They all match (see the output at the end).
+We build both networks from this series and compare seven questions with the numbers we worked out by hand in Parts 10 and 11. They all match (see the full output below):
 
-| Query | pgmpy | by hand |
+| Question | pgmpy | by hand |
 |---|---|---|
 | P(Traffic \| Late) | 0.603 | 0.603 |
 | P(Traffic \| Late, Overslept) | 0.216 | 0.216 |
@@ -96,23 +120,36 @@ We build both networks from this series and compare seven queries with the numbe
 
 ## Bonus: learning the tables from data
 
-Where do CPT numbers come from? Often from **data**. We simulate 20,000 days using the true late-to-class probabilities, then let pgmpy **fit** the CPTs. Fitting a Bayesian network with maximum likelihood is just **counting**, exactly like training Naive Bayes:
+Where do the numbers in the tables come from? Often from **data**. We simulate 20,000 days using the true late-to-class probabilities, then ask pgmpy to **learn** ("fit") the tables from those days.
 
-> P(Late = yes \| O = no, T = yes) ≈ (days late with no oversleep and a jam) / (days with no oversleep and a jam)
+> **In plain English:** Learning the table is just **counting**, exactly like training Naive Bayes. For example:
+>
+> P(Late = yes \| O = no, T = yes) ≈ (days you were late, didn't oversleep, and there was a jam) ÷ (days you didn't oversleep and there was a jam)
 
-The learned numbers (0.051, 0.794, 0.897, 0.983) land very close to the true ones (0.05, 0.80, 0.90, 0.99).
+The learned numbers (0.051, 0.794, 0.897, 0.983) come out very close to the true ones (0.05, 0.80, 0.90, 0.99). More data would bring them even closer.
 
-> **Key idea:** In pgmpy you describe the graph, describe the tables, and ask questions. The library does the summing for you, and it can even learn the tables from data.
+> **Key idea:** In pgmpy you describe the diagram, describe the tables, and ask questions. The library does all the adding up for you, and it can even learn the tables from data.
 
-## The five examples from this series, side by side
+## Everything in this series, side by side
 
 | Example | What it shows | Post |
 |---|---|---|
 | Text to numbers | CountVectorizer and TF-IDF | Parts 2 and 3 |
 | Naive Bayes from scratch | Counting, smoothing, log scores | Parts 4 to 7 |
 | Spam filter | Pipeline, cross-validation, predict_proba | Part 8 |
-| Bayesian network by hand | Factorisation and enumeration | Parts 10 and 11 |
+| Bayesian network by hand | Product of tables and enumeration | Parts 10 and 11 |
 | pgmpy | TabularCPD, VariableElimination, fitting | This post |
+
+> **Quick check:** In a pgmpy table, what must every column add up to? *(1, because the rows cover every possible state.)*
+
+<!-- -->
+
+> **Recap:**
+>
+> - pgmpy's five steps: draw the DAG, write `TabularCPD` tables, attach, check, ask.
+> - In a `TabularCPD`: rows are the variable's states, columns are parent combinations, and the **first parent changes slowest**.
+> - **Variable Elimination** gives the same answers as enumeration, faster.
+> - `fit(data)` learns the tables by counting.
 
 ## Full code
 

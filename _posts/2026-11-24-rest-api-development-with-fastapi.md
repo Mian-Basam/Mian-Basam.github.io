@@ -4,32 +4,58 @@ title: "REST API Development With FastAPI"
 date: 2026-11-24
 categories: [Python Development]
 tags: [python, fastapi, rest-api, pydantic, testing]
-description: Build a complete REST API with FastAPI, covering resource design, Pydantic validation, status codes, error handling, pagination, dependency injection and automated tests.
+description: A beginner-friendly, step-by-step guide to building a complete REST API for books with FastAPI - what REST means, checking input with Pydantic, status codes, error handling, pages of results, dependencies and automated tests.
 ---
 
-FastAPI has become one of the most popular ways to build APIs in Python, and for good reason: it's fast, it validates requests automatically, and it generates interactive documentation from your code.
+FastAPI has become one of the most popular ways to build APIs in Python, and for good reason: it's fast, it checks incoming data for you automatically, and it creates interactive documentation straight from your code.
 
-In this tutorial, we'll build a complete **REST API for managing books**, and along the way cover the things that separate a toy API from a real one: proper status codes, validation, error handling, pagination, dependency injection and tests.
+In this tutorial we'll build a complete **API for managing a list of books**, one step at a time. Along the way we'll cover the things that turn a toy API into a real one: correct status codes, input checking, error handling, pages of results, dependencies and tests.
 
 <!--more-->
 
 > 📦 **Full source code:** the complete, runnable project for this tutorial is on GitHub at [technical-blog-code/fastapi-books-api](https://github.com/Mian-Basam/technical-blog-code/tree/main/fastapi-books-api).
 
+<!-- -->
+
+> **Before you start:** You need Python 3.10+ and basic Python knowledge (functions, classes, dictionaries). No web development experience needed: every web term is explained the first time it appears.
+>
+> **You will learn:** what REST is, how to build create, read, update and delete endpoints, how to validate input, and how to test your API automatically.
+
+## First, some web basics
+
+> **New word: API**
+> A way for programs to talk to each other. A **web API** listens at web addresses (URLs) and answers requests with data, usually in a format called **JSON**.
+
+<!-- -->
+
+> **New word: Endpoint**
+> One address + action in your API, like "GET `/books`" (list books).
+
+<!-- -->
+
+> **Picture it:** Think of a library front desk. You don't walk into the storage room yourself. You ask the librarian: "show me all books", "add this book", "change this book's year", "remove this book". The librarian (our API) does it and tells you what happened.
+
 ## REST in one minute
 
-A REST API exposes **resources** (nouns) at URLs and uses **HTTP methods** (verbs) to act on them:
+> **New word: REST**
+> A popular, simple style for designing web APIs. Your data is organised as **resources** (nouns, like "books"), and you act on them with standard **HTTP methods** (verbs).
 
-| Method | URL | Action | Success code |
+| Method (verb) | URL | What it does | Success code |
 |---|---|---|---|
 | `GET` | `/books` | List books | 200 OK |
-| `POST` | `/books` | Create a book | 201 Created |
+| `POST` | `/books` | Add a new book | 201 Created |
 | `GET` | `/books/{id}` | Get one book | 200 OK |
-| `PATCH` | `/books/{id}` | Update some fields | 200 OK |
-| `DELETE` | `/books/{id}` | Delete a book | 204 No Content |
+| `PATCH` | `/books/{id}` | Change some details of a book | 200 OK |
+| `DELETE` | `/books/{id}` | Remove a book | 204 No Content |
 
-That table is our spec. Let's implement it.
+> **New word: Status code**
+> A number the API sends back to say how things went. 200s mean success, 400s mean "you (the client) made a mistake" (404 = not found, 422 = invalid data), and 500s mean "the server had a problem".
+
+That table is our plan. Let's build it.
 
 ## Setup
+
+Create a virtual environment (a private folder for this project's packages) and install FastAPI, a server to run it, and testing tools:
 
 ```bash
 python -m venv .venv
@@ -37,9 +63,18 @@ source .venv/bin/activate
 pip install fastapi "uvicorn[standard]" pytest httpx
 ```
 
-## Step 1: Schemas with Pydantic
+## Step 1: Describe the data (schemas)
 
-A common mistake is using one model for everything. Clients shouldn't send an `id` when creating a book, and partial updates need every field to be optional. So we define separate schemas for each purpose:
+> **New word: Schema**
+> A description of what data should look like: which fields, what types, what limits. We write schemas with a library called **Pydantic**.
+
+A common beginner mistake is using one schema for everything. But the data looks different in different situations:
+
+- When **adding** a book, the client shouldn't send an `id` (we create it).
+- When **changing** a book, every field must be optional (you may only change the year).
+- When **returning** a book, we include the `id`.
+
+So we write one schema for each situation:
 
 ```python
 # schemas.py
@@ -71,11 +106,22 @@ class BookPage(BaseModel):
     offset: int
 ```
 
-If a client sends `"year": "soon"` or an empty title, FastAPI rejects the request with a **422** response that explains exactly which field failed and why, before your code runs.
+> **In plain English:**
+>
+> - `BookCreate`: a title (1 to 200 characters), an author, a year between 1450 and 2100, and an optional ISBN.
+> - `BookUpdate`: the same fields, but all optional.
+> - `Book`: everything in `BookCreate`, plus an `id`.
+> - `BookPage`: one page of results, plus the total count.
 
-## Step 2: A repository layer
+<!-- -->
 
-Keeping storage behind a small class means we can swap the in-memory version for a real database later without touching the endpoints.
+> **Example:** If someone sends `"year": "soon"` or an empty title, FastAPI rejects it automatically with status **422** and a message saying exactly which field is wrong, before your code even runs.
+
+## Step 2: A storage class (the repository)
+
+We keep all the "save and load books" code in one small class, called a **repository**. Right now it stores books in a Python dictionary in memory. Later you can swap it for a real database without touching anything else.
+
+> **Picture it:** The repository is the library's storage room. The front desk (endpoints) never needs to know whether books are on shelves or in a warehouse; it just asks the storage room.
 
 ```python
 # repository.py
@@ -115,11 +161,16 @@ class BookRepository:
         return self._books.pop(book_id, None) is not None
 ```
 
-`model_dump(exclude_unset=True)` is the key to a correct `PATCH`: it includes only the fields the client actually sent, so omitted fields keep their existing values.
+> **In plain English:** `list` returns one page of books (optionally filtered by author), `get` finds one book, `create` adds a book with the next ID, `update` changes a book, and `delete` removes it.
 
-## Step 3: Dependency injection
+<!-- -->
 
-FastAPI's `Depends` lets endpoints declare what they need instead of reaching for globals. This pays off in tests, where we can substitute a fresh repository.
+> **Key idea:** `model_dump(exclude_unset=True)` keeps only the fields the client actually sent. So if you send just `{"year": 2009}`, only the year changes and the title and author stay as they were. That's what makes `PATCH` work correctly.
+
+## Step 3: Dependencies
+
+> **New word: Dependency**
+> Something an endpoint needs in order to work, like "the repository" or "an existing book". In FastAPI, you declare it with `Depends(...)` and FastAPI provides it automatically.
 
 ```python
 # main.py
@@ -143,9 +194,18 @@ def get_book_or_404(book_id: int, repo: BookRepository = Depends(get_repo)) -> B
     return book
 ```
 
-`get_book_or_404` is a dependency built on another dependency. Any endpoint that needs an existing book gets the 404 handling for free.
+> **In plain English:**
+>
+> - `get_repo` hands out the repository.
+> - `get_book_or_404` looks up a book by ID, and if it doesn't exist, stops right there with a **404 Not Found** error.
+
+<!-- -->
+
+> **Key idea:** Any endpoint that needs an existing book just asks for `get_book_or_404`, and gets the "not found" check for free. Write it once, use it everywhere. It also makes testing easy, as we'll see in Step 6.
 
 ## Step 4: The endpoints
+
+Now the five endpoints from our plan:
 
 ```python
 @app.get("/books", response_model=BookPage)
@@ -183,20 +243,27 @@ def delete_book(book: Book = Depends(get_book_or_404), repo: BookRepository = De
     repo.delete(book.id)
 ```
 
-A few details worth calling out:
+A few details worth pointing out:
 
-- **`Query(10, ge=1, le=100)`** caps page size so nobody can request a million rows.
-- **`status_code=201`** on create and **204** on delete follow HTTP conventions that client libraries rely on.
-- **`response_model`** filters the output to the declared fields, so internal data never leaks by accident.
+- **`Query(10, ge=1, le=100)`**: by default return 10 books per page, and never more than 100, so nobody can ask for a million at once.
+- **`status_code=201`** for adding and **204** for deleting follow the standard HTTP rules that other programs expect.
+- **`response_model`** makes sure only the fields we listed are sent back, so internal data never leaks out by accident.
 
-Run the server and open the docs:
+> **New word: Pagination**
+> Splitting a long list into pages. `limit` is "how many per page" and `offset` is "how many to skip". `limit=10, offset=20` means "books 21 to 30".
+
+Start the server and open the automatic documentation in your browser:
 
 ```bash
 uvicorn main:app --reload
 # visit http://localhost:8000/docs
 ```
 
+The `/docs` page lists every endpoint and lets you try each one with a "Try it out" button.
+
 ## Step 5: Try it
+
+`curl` is a command-line tool for sending web requests. Here we add a book, search for it, change its year, delete it, then check it's really gone:
 
 ```bash
 curl -s -X POST localhost:8000/books -H "Content-Type: application/json" \
@@ -211,9 +278,14 @@ curl -s -o /dev/null -w "%{http_code}\n" -X DELETE localhost:8000/books/1   # 20
 curl -s -o /dev/null -w "%{http_code}\n" localhost:8000/books/1             # 404
 ```
 
+> **Example:** The last two lines print only the status code: **204** (deleted successfully), then **404** (that book no longer exists).
+
 ## Step 6: Automated tests
 
-`TestClient` lets you call the API in-process, and `dependency_overrides` gives every test a clean repository:
+> **New word: Automated test**
+> A small program that checks your code works, and that you can re-run any time with one command. If you break something later, the tests tell you immediately.
+
+`TestClient` calls the API directly, without starting a real server. And `dependency_overrides` gives each test a brand-new, empty repository, so tests never affect each other:
 
 ```python
 # test_main.py
@@ -262,20 +334,36 @@ def test_missing_book_returns_404(client):
     assert client.delete("/books/999").status_code == 404
 ```
 
+> **In plain English:** The four tests check that: adding then fetching a book works; bad data is rejected with 422; `PATCH` only changes the fields you send; and missing books return 404.
+
+Run all the tests:
+
 ```bash
 pytest -q
 ```
 
+> **Quick check:** Which status code should your API return after successfully **adding** a book? *(201 Created.)*
+
+<!-- -->
+
+> **Recap:**
+>
+> - **REST:** resources (books) at URLs, acted on with HTTP verbs (GET, POST, PATCH, DELETE).
+> - **Schemas** describe and check data; use a different one for create, update and response.
+> - A **repository** hides how data is stored.
+> - **Dependencies** (`Depends`) share common logic, like "find the book or return 404".
+> - **Tests** with `TestClient` and `dependency_overrides` check everything automatically.
+
 ## Next steps
 
-This API follows the same structure you'd use in production. To take it further:
+This API follows the same structure you'd use in a real product. To take it further:
 
-1. Replace `BookRepository` with a **SQLModel** or **SQLAlchemy** implementation backed by PostgreSQL.
-2. Add **authentication** with OAuth2 and JWT via FastAPI's security utilities.
-3. **Version** the API (`/v1/books`) with `APIRouter` before external clients depend on it.
-4. Run it alongside its database with [Docker Compose]({% post_url 2026-11-16-docker-compose-explained-with-practical-examples %}).
+1. Replace `BookRepository` with a real database (for example **SQLModel** or **SQLAlchemy** with PostgreSQL).
+2. Add **login and permissions** (authentication), using FastAPI's built-in security tools.
+3. Add a **version number** to your URLs (`/v1/books`) before other people start relying on your API.
+4. Run it together with its database using [Docker Compose]({% post_url 2026-11-16-docker-compose-explained-with-practical-examples %}).
 
-The patterns here, separate schemas per operation, a repository layer, dependencies for shared logic and tests with overrides, scale from a weekend project to a large codebase without needing to change shape.
+These patterns (separate schemas, a repository, shared dependencies and tests) work just as well for a weekend project as for a large codebase.
 
 ---
 

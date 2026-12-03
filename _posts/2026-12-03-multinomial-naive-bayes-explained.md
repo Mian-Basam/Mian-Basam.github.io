@@ -4,11 +4,11 @@ title: "Multinomial Naive Bayes Explained Simply (Part 4)"
 date: 2026-12-03 10:04:00 +0500
 categories: [Machine Learning]
 tags: [machine-learning, naive-bayes, text-classification, python]
-description: The story behind Multinomial Naive Bayes, the two kinds of numbers it learns (priors and word likelihoods) and the scoring rule it uses to classify a message, coded from scratch.
+description: A beginner-friendly explanation of Multinomial Naive Bayes - the story behind it, the two kinds of numbers it learns by counting, and the simple scoring rule it uses to classify a message, coded from scratch.
 series: text-classification-bayesian-networks
 ---
 
-We can now turn a message into word counts. Next we need a model that looks at those counts and says "Food" or "Sports", "spam" or "normal". The classic choice for text is **Multinomial Naive Bayes**. It is fast, needs very little data, and its training step is nothing more than counting.
+We can now turn a message into word counts. Next we need a model that looks at those counts and says "Food" or "Sports", "spam" or "normal". The classic choice for text is **Multinomial Naive Bayes**. It's fast, needs very little data, and its "training" is nothing more than counting.
 
 <!--more-->
 
@@ -16,21 +16,32 @@ We can now turn a message into word counts. Next we need a model that looks at t
 >
 > 📚 **Series:** Text Classification and Bayesian Networks, Made Simple · Part 4 of 13
 
+<!-- -->
+
+> **Before you start:** You should know what a **bag of words** is (Part 2): a message turned into word counts. It also helps to have read the Bayes' rule section of Part 1, but this post explains everything you need again.
+>
+> **You will learn:** the simple "story" this model believes about how messages are written, the two kinds of numbers it learns, and how it scores a new message.
+
+<!-- -->
+
+> **New word: Model**
+> In machine learning, a model is a recipe that learns from examples and then makes guesses about new cases. Here, the model learns from labelled messages and then guesses the label of a new message.
+
 ## The story the model tells
 
-Every model makes assumptions about how the data was created. Multinomial Naive Bayes imagines a very simple (and honestly silly) story of how a message is written:
+Every model makes some assumption about how the data came to be. Multinomial Naive Bayes imagines a very simple, honestly silly, story of how a message is written:
 
 1. First, a **class** is chosen (Food or Sports), with probability **P(c)**.
-2. Then **every word is pulled independently** from that class's own bag of words, with probability **P(w \| c)**. Order is ignored.
+2. Then **every word is pulled out independently** from that class's own bag of words, with probability **P(w \| c)**. Order is ignored.
 
 ![The story behind Multinomial Naive Bayes]({{ "/assets/images/text-classification-bayesian-networks/04-nb-story.png" | relative_url }})
 *Real writers don't work like this, but the story works surprisingly well for classifying.*
 
-Nobody writes like this. But the story is good enough to tell *which bag the words most likely came from*, and that is all we need.
+> **Picture it:** Imagine two bags of word tiles: a Food bag (lots of "pizza", some "burger", "pasta", "fries") and a Sports bag (mostly "goal", "match"). Someone secretly picks a bag and pulls out a few tiles. You see the tiles: "pizza, pizza, burger". Which bag did they probably come from? That guessing game is exactly what this model plays.
 
-## The two kinds of numbers it learns
+## Our tiny training set
 
-We'll use a tiny training set:
+We'll learn from four short, labelled messages:
 
 | # | Words | Class |
 |---|---|---|
@@ -39,51 +50,87 @@ We'll use a tiny training set:
 | 3 | pizza fries | Food |
 | 4 | goal match pizza | Sports |
 
-**1. The prior, P(c):** the fraction of training messages in class c.
+> **New word: Training data**
+> Examples where we already know the right answer (the class). The model learns by counting things in them.
 
-- P(Food) = 3/4 = 0.75
-- P(Sports) = 1/4 = 0.25
+## The two kinds of numbers it learns
 
-**2. The likelihood, P(w \| c):** for each word, how often it shows up in class c.
+### 1. The prior, P(c): how common is each class?
+
+Just the fraction of training messages in each class.
+
+> **Example:**
+>
+> - 3 of the 4 messages are Food, so P(Food) = 3/4 = **0.75**
+> - 1 of the 4 messages is Sports, so P(Sports) = 1/4 = **0.25**
+
+### 2. The likelihood, P(w \| c): how typical is each word of each class?
+
+For each word, how often does it show up in that class's messages?
 
 > P(w \| c) = (times w appears in class-c messages) / (total words in class-c messages)
 
-The Food messages contain 3 + 3 + 2 = **8 words**, and "pizza" is 5 of them, so P(pizza \| Food) = 5/8. The Sports message has 3 words, so P(pizza \| Sports) = 1/3.
+<!-- -->
+
+> **Example:** Count every word in all the Food messages: 3 + 3 + 2 = **8 words**. "pizza" is 5 of them. So P(pizza \| Food) = 5/8 = **0.625**.
+>
+> The Sports message has 3 words and "pizza" is 1 of them, so P(pizza \| Sports) = 1/3 = **0.333**.
 
 ![Word likelihoods by class]({{ "/assets/images/text-classification-bayesian-networks/04-nb-likelihoods.png" | relative_url }})
-*Training is just counting. Notice the zeros: "goal" never appears in Food. We fix that in Part 6.*
+*Training is just counting. Notice the zeros: "goal" never appears in Food. We'll fix that in Part 6.*
 
-> **Watch out:** P(w \| c) divides by the **total number of words** in class c, **not** the number of messages. Multinomial NB counts word *occurrences*. Dividing by 3 messages would give P(pizza \| Food) = 5/3, which is bigger than 1 and impossible.
+> **Watch out:** P(w \| c) divides by the **total number of words** in class c, **not** the number of messages. Dividing by 3 messages would give P(pizza \| Food) = 5/3, which is bigger than 1. A probability can never be bigger than 1, so that's impossible.
 
-## The scoring rule
+## The scoring rule: how a new message is classified
 
-To classify a new message, compute a score for every class and pick the biggest:
+To classify a new message, the model computes a **score** for every class and picks the biggest:
 
 > ŷ = argmax over c of [ log P(c) + Σ over words in the message of count(w) · log P(w \| c) ]
 
-In plain words:
+That looks scary, so here it is in plain steps:
 
-1. **Start** with how common the class is: log P(c).
-2. For **every word** in the message, **add** how typical it is of the class: log P(w \| c).
-3. A word that appears 3 times is added **3 times**.
-4. **argmax** means "pick the class with the largest total".
+> **In plain English:**
+>
+> 1. **Start** with how common the class is: log P(c).
+> 2. For **every word** in the message, **add** how typical that word is of the class: log P(w \| c).
+> 3. A word that appears 3 times is added **3 times**.
+> 4. **argmax** means: pick the class with the **largest** total.
 
-Why logs and adding, instead of multiplying probabilities? That is the whole topic of Part 5. For now, think of it as "the same thing, but safer for computers".
+Why "log" and adding, instead of multiplying the probabilities? That's the whole topic of Part 5. For now, think of it as "the same thing, but safer for computers". (Σ just means "add all of these up".)
 
 ### A tiny worked example
 
-Classify "pizza pizza" (both words seen in training):
+Let's classify the message **"pizza pizza"**. Both words were seen in training, so we can use the numbers above. (ln is the natural log; your calculator has it.)
 
-- Food: ln 0.75 + 2 × ln(5/8) = −0.288 − 0.940 = **−1.228**
-- Sports: ln 0.25 + 2 × ln(1/3) = −1.386 − 2.197 = **−3.584**
+> **Example:**
+>
+> - **Food score:** ln 0.75 + 2 × ln(5/8) = −0.288 − 0.940 = **−1.228**
+> - **Sports score:** ln 0.25 + 2 × ln(1/3) = −1.386 − 2.197 = **−3.584**
+>
+> −1.228 is larger (closer to 0) than −3.584, so the prediction is **Food**. That makes sense: pizza is far more typical of Food.
 
-−1.228 is larger (closer to 0), so the prediction is **Food**. That makes sense: pizza is far more typical of Food.
+<!-- -->
 
-> **Key idea:** Multinomial Naive Bayes = "how common is this class?" plus "how typical is each word of this class?", added up in logs. Highest total wins.
+> **Watch out:** Log scores are negative numbers. "Larger" means **closer to zero**. So −1.2 beats −3.6.
 
-## Why "naive"?
+<!-- -->
 
-The model assumes words are independent once you know the class: seeing "free" doesn't change the chance of seeing "money" in spam. That's obviously false for real language, which is why it's called naive. Yet the *ranking* of classes is often still right, which is what classification needs.
+> **Key idea:** Multinomial Naive Bayes = "how common is this class?" plus "how typical is each word of this class?", added up in logs. The highest total wins.
+
+## Why is it called "naive"?
+
+The model assumes words are **independent** once you know the class: seeing "free" in a spam message doesn't change the chance of also seeing "money". That's obviously false for real language, which is why it's called naive. But the *ranking* of classes usually still comes out right, and ranking is all classification needs.
+
+> **Quick check:** Using P(Food) = 0.75 and P(pizza \| Food) = 5/8, what is the Food score for the one-word message "pizza"? *(ln 0.75 + ln 0.625 = −0.288 − 0.470 = −0.758.)*
+
+<!-- -->
+
+> **Recap:**
+>
+> - **Prior P(c):** fraction of training messages in each class.
+> - **Likelihood P(w \| c):** how often a word appears in a class, divided by the **total words** in that class.
+> - **Score:** log prior + the log likelihood of every word (repeated words count again). Highest score wins.
+> - It's "naive" because it treats words as independent, and it still works well.
 
 ## Full code
 
@@ -157,7 +204,7 @@ Prediction (argmax): Food
 ```
 {% endraw %}
 
-Try changing the test message to "pizza goal". You'll get an error from `math.log(0)`, because "goal" never appeared in Food. That crash is exactly the zero-count problem we solve in Part 6.
+Try changing the test message to "pizza goal". You'll get an error from `math.log(0)`, because "goal" never appeared in Food. That crash is exactly the "zero-count problem" we solve in Part 6.
 
 ---
 

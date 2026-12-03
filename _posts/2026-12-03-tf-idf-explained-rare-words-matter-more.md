@@ -4,11 +4,11 @@ title: "TF-IDF Explained: Why Rare Words Matter More (Part 3)"
 date: 2026-12-03 10:03:00 +0500
 categories: [Machine Learning]
 tags: [machine-learning, nlp, tf-idf, scikit-learn, python]
-description: Understand TF-IDF with an everyday analogy and a fully worked example, then reproduce scikit-learn's TfidfVectorizer numbers by hand in Python.
+description: A beginner-friendly explanation of TF-IDF with an everyday analogy and a fully worked example, then reproducing scikit-learn's TfidfVectorizer numbers by hand in Python.
 series: text-classification-bayesian-networks
 ---
 
-In Part 2 every word counted the same. But think about it: the word "now" appears in lots of messages, spam or not. The word "lottery" appears in very few. Which one tells you more? **TF-IDF** is a simple way to give rare, informative words a bigger say.
+In Part 2, every word counted the same. But think about it: the word "now" appears in lots of messages, spam or not. The word "lottery" appears in very few. Which one tells you more about a message? **TF-IDF** is a simple way to give rare, informative words a bigger say.
 
 <!--more-->
 
@@ -16,30 +16,59 @@ In Part 2 every word counted the same. But think about it: the word "now" appear
 >
 > 📚 **Series:** Text Classification and Bayesian Networks, Made Simple · Part 3 of 13
 
-> **Picture it:** In a class where everyone is called "Ali", shouting "Ali!" tells you nothing about who you mean. A name only one student has points straight at them. Rare words are like rare names.
+<!-- -->
+
+> **Before you start:** Read Part 2 first, or just know this: a **bag of words** turns a message into a row of word counts. You also need one maths tool, the **logarithm**, which is explained below in plain words.
+>
+> **You will learn:** what TF and IDF mean, why rare words get a bigger weight, and how to calculate TF-IDF by hand for a tiny example.
+
+## The idea in one picture
+
+> **Picture it:** In a class where *everyone* is called "Ali", shouting "Ali!" tells you nothing about who you mean. But a name that only one student has points straight at them. Rare words are like rare names: they point at specific kinds of messages.
+
+So we want a score for each word that is:
+
+- **high** if the word appears a lot *in this message*, and
+- **high** if the word is *rare across all messages*.
+
+TF-IDF is exactly those two ideas multiplied together.
 
 ## What the letters mean
 
-**TF-IDF = term frequency × inverse document frequency.**
+**TF-IDF = term frequency × inverse document frequency.** Two parts:
 
-- **Term frequency (TF)**: how often the word appears **in this message**. (Just the bag-of-words count from Part 2.)
-- **Inverse document frequency (IDF)**: **large for rare words, small for common ones**, measured across **all** messages:
+> **New word: Term frequency (TF)**
+> How many times a word appears **in this one message**. This is just the bag-of-words count from Part 2. ("Term" is another word for "word"; "document" means one message.)
+
+<!-- -->
+
+> **New word: Inverse document frequency (IDF)**
+> A score that is **big for rare words and small for common words**, measured across **all** messages.
+
+The IDF formula is:
 
 > idf(w) = ln( N / df(w) )
 
-Here **N** is the number of messages and **df(w)** ("document frequency") is how many of them contain the word w. `ln` is the natural logarithm.
+- **N** = how many messages we have in total.
+- **df(w)** ("document frequency") = how many of those messages contain the word w.
+- **ln** = the natural logarithm.
 
-Two quick sanity checks:
+> **New word: Logarithm (ln)**
+> You don't need to know how to compute it by hand; your calculator or Python does that. You only need to know its behaviour: ln(1) = 0, and ln grows slowly as the number gets bigger (ln 2 ≈ 0.69, ln 4 ≈ 1.39). We use it so that very rare words don't get absurdly huge weights.
 
-- A word in **every** message gets ln(N/N) = ln 1 = **0**. It carries no information, so it gets no weight.
-- A word in **just one** message gets the **biggest** weight, ln N.
+### Two quick sanity checks
+
+> **Example:** We have N = 4 messages.
+>
+> - A word found in **all 4** messages: idf = ln(4/4) = ln 1 = **0**. It carries no information, so it gets no weight.
+> - A word found in **just 1** message: idf = ln(4/1) = ln 4 = **1.386**, the biggest possible weight.
 
 ![IDF curve]({{ "/assets/images/text-classification-bayesian-networks/03-idf-curve.png" | relative_url }})
-*The rarer the word (left), the bigger its IDF weight. The dashed line is scikit-learn's smoothed version.*
+*The rarer the word (left), the bigger its IDF weight. The dashed line is scikit-learn's slightly smoothed version.*
 
-## A worked example
+## A worked example, step by step
 
-Four short messages (N = 4):
+Here are four short messages, so N = 4:
 
 | # | Message |
 |---|---|
@@ -48,45 +77,65 @@ Four short messages (N = 4):
 | 3 | pizza party at home tonight |
 | 4 | call me now |
 
-Look at message 1. "phone" and "win" occur in only **1** message; "free" and "now" occur in **2**.
+Let's focus on **message 1**. First, count how many messages contain each of its words:
 
-**Textbook formula:**
+| Word | Messages containing it (df) |
+|---|---|
+| phone | 1 (only message 1) |
+| win | 1 (only message 1) |
+| free | 2 (messages 1 and 2) |
+| now | 2 (messages 1 and 4) |
+
+("a" is dropped, because scikit-learn ignores one-letter words, as we saw in Part 2.)
+
+**Textbook IDF:**
 
 - idf(phone) = ln(4/1) = **1.386**
 - idf(free) = ln(4/2) = **0.693**
 
-So the rarer word gets **twice** the weight. ("a" is dropped by scikit-learn's tokeniser, as we saw in Part 2.)
+> **Key idea:** "phone" is rarer than "free", so it gets **twice** the weight. That's TF-IDF doing its job.
 
 ### What scikit-learn actually computes
 
-`TfidfVectorizer` uses a slightly **smoothed** version, so no word ever gets exactly zero and there's never a division by zero:
+scikit-learn's `TfidfVectorizer` uses a slightly **smoothed** version, so no word ever gets exactly zero and nothing is ever divided by zero:
 
 > idf(w) = ln( (1 + N) / (1 + df) ) + 1
 
-Then it **scales each row to length 1** (so long and short messages are comparable). Let's do it by hand for message 1, where every kept word appears once (TF = 1):
+Then it does one more thing: it **scales each row so its length is 1**.
 
-1. idf(phone) = idf(win) = ln(5/2) + 1 = **1.916**; idf(free) = idf(now) = ln(5/3) + 1 = **1.511**
-2. length = √(1.916² + 1.916² + 1.511² + 1.511²) = √11.910 = **3.451**
-3. weights: 1.916 / 3.451 = **0.555** and 1.511 / 3.451 = **0.438**
+> **In plain English:** Scaling to length 1 makes long and short messages comparable. Without it, a 100-word message would get bigger numbers than a 5-word message just for being long.
+
+Let's do message 1 by hand. Every kept word appears once, so TF = 1 for each:
+
+1. **IDF for each word:** idf(phone) = idf(win) = ln(5/2) + 1 = **1.916**; idf(free) = idf(now) = ln(5/3) + 1 = **1.511**
+2. **Length of the row:** √(1.916² + 1.916² + 1.511² + 1.511²) = √11.910 = **3.451**
+3. **Divide each by the length:** 1.916 / 3.451 = **0.555** and 1.511 / 3.451 = **0.438**
 
 These are exactly the numbers scikit-learn prints.
 
 ![TF-IDF weights]({{ "/assets/images/text-classification-bayesian-networks/03-tfidf-weights.png" | relative_url }})
 *Every kept word appears once in message 1, but the words that are rarer across the 4 messages get a higher weight.*
 
-> **Key idea:** TF says "this word is important **here**". IDF says "this word is unusual **in general**". Multiply them and the words that are both present and distinctive stand out.
+> **Key idea:** TF says "this word is important **here**". IDF says "this word is unusual **in general**". Multiply them, and words that are both present and distinctive stand out.
 
-## When to use it
+## When should you use it?
 
-TF-IDF is the default in search engines and many text models. For **Multinomial Naive Bayes** (Parts 4–8) we usually feed plain **counts**, because the model is built around counting words. But TF-IDF is worth knowing, and it often helps other models like logistic regression and SVMs.
+TF-IDF is the default in search engines and many text models. For **Multinomial Naive Bayes** (Parts 4 to 8) we usually feed plain **counts** instead, because that model is built around counting words. Still, TF-IDF is well worth knowing, and it often helps other models such as logistic regression.
 
-## Try it
+> **Quick check:** Using the textbook formula, what is idf("pizza") for the four messages above? *(It appears in 2 messages: ln(4/2) = 0.693.)*
 
-Using the textbook formula, what is idf("pizza") for the four messages above? *(It appears in 2 messages: ln(4/2) = 0.693.)*
+<!-- -->
+
+> **Recap:**
+>
+> - **TF** = how often a word appears in this message.
+> - **IDF** = how rare the word is across all messages; idf = ln(N / df).
+> - A word in every message gets IDF 0; a word in only one message gets the biggest IDF.
+> - scikit-learn adds smoothing and scales each row to length 1, and we can reproduce its numbers by hand.
 
 ## Full code
 
-This script computes textbook IDF, then reproduces scikit-learn's TF-IDF row for message 1 by hand, and finally checks the two agree.
+This script computes the textbook IDF, then reproduces scikit-learn's TF-IDF numbers for message 1 by hand, and finally checks that the two agree.
 
 {% raw %}
 ```python
@@ -167,6 +216,8 @@ scikit-learn TfidfVectorizer, message 1: {'free': 0.438, 'now': 0.438, 'phone': 
 Match: True
 ```
 {% endraw %}
+
+`Match: True` means our hand calculation and scikit-learn agree exactly.
 
 ---
 

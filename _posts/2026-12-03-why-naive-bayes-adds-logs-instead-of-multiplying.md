@@ -4,11 +4,11 @@ title: "Why Naive Bayes Adds Logs Instead of Multiplying (Part 5)"
 date: 2026-12-03 10:05:00 +0500
 categories: [Machine Learning]
 tags: [machine-learning, naive-bayes, numerical-stability, python]
-description: See floating-point underflow happen in real Python, understand why log-probabilities fix it, and learn the log-sum-exp trick for turning log scores back into probabilities.
+description: A beginner-friendly look at why multiplying many small probabilities breaks on a computer (underflow), how logarithms fix it without changing the answer, and how to turn log scores back into probabilities.
 series: text-classification-bayesian-networks
 ---
 
-On paper, Naive Bayes multiplies probabilities. In code, almost everyone **adds their logs** instead. This post shows, with real numbers, why multiplying breaks on a computer and why logs fix it without changing the answer.
+On paper, Naive Bayes multiplies probabilities. In real code, almost everyone **adds their logs** instead. This post shows, with real numbers, why multiplying breaks on a computer, and why logs fix it without changing the answer.
 
 <!--more-->
 
@@ -16,20 +16,33 @@ On paper, Naive Bayes multiplies probabilities. In code, almost everyone **adds 
 >
 > 📚 **Series:** Text Classification and Bayesian Networks, Made Simple · Part 5 of 13
 
+<!-- -->
+
+> **Before you start:** You only need to know that Naive Bayes scores a message by multiplying one probability per word (Parts 1 and 4). No knowledge of logarithms is needed; we build it up from scratch.
+>
+> **You will learn:** what "underflow" is, why logs prevent it, why logs never change the winner, and a simple trick for turning log scores back into percentages.
+
 ## The problem: numbers too small to store
 
-Imagine a 500-word message where each word has probability around 0.001. The score is a product of 500 such numbers:
+Probabilities are numbers between 0 and 1. Multiply two of them and the result gets **smaller**: 0.1 × 0.1 = 0.01. Multiply many, and it shrinks very fast.
 
-> 0.001⁵⁰⁰ = 10⁻¹⁵⁰⁰
+> **Example:** Imagine a 500-word message where each word has a probability of about 0.001. The score multiplies 500 of those numbers:
+>
+> 0.001 × 0.001 × … (500 times) = 0.001⁵⁰⁰ = 10⁻¹⁵⁰⁰
+>
+> That's a 1 with **1,500 zeros** before it, after the decimal point.
 
-That is a perfectly valid number in maths. But the smallest positive number a normal computer (a 64-bit float) can store is about **5 × 10⁻³²⁴**. Anything smaller is rounded to **exactly 0**. This is called **underflow**.
+That number is perfectly fine in maths. But a computer stores decimals in a fixed amount of memory, and the smallest positive number a normal computer number (a "64-bit float") can hold is about **5 × 10⁻³²⁴**. Anything smaller gets rounded to **exactly 0**.
 
-When that happens, **every class scores 0**, and we can no longer tell which one is bigger. The classifier is blind.
+> **New word: Underflow**
+> When a number becomes too small for the computer to store, so it is silently replaced by 0.
+
+Why is that a disaster? Because then **every class scores 0**. Spam = 0, normal = 0. We can't tell which is bigger anymore. The classifier is blind.
 
 ![Underflow vs log sum]({{ "/assets/images/text-classification-bayesian-networks/05-underflow.png" | relative_url }})
-*Real floating-point arithmetic. Left: the running product hits exactly 0 at the 108th word. Right: the running sum of logs is perfectly safe.*
+*Real computer arithmetic. Left: the running product hits exactly 0 at the 108th word. Right: the running sum of logs is perfectly safe.*
 
-The left chart is not a drawing; it's what Python actually does. After 108 words of 0.001, the product is stored as 0.0.
+The left chart is not a drawing; it's what Python really does. After 108 words of 0.001, the product is stored as 0.0.
 
 ## The fix: logs turn multiplying into adding
 
@@ -37,49 +50,77 @@ Logarithms have one magic property:
 
 > log(a × b) = log a + log b
 
-So instead of multiplying tiny numbers, we **add moderate negative numbers**:
+<!-- -->
 
-> 500 × ln(0.001) = 500 × (−6.908) = **−3453.9**
+> **In plain English:** A log turns a **multiplication** into an **addition**. So instead of multiplying many tiny numbers, we can add up their logs. Adding never makes numbers vanish.
 
-A computer stores −3453.9 with no trouble at all.
+<!-- -->
 
-> **Picture it:** Halve a pizza slice again and again and soon it's too small to pick up. Counting "how many times did I halve it?" instead gives a number that never disappears. That count is the log.
+> **Example:**
+>
+> - Multiplying: 0.001⁵⁰⁰ → too small, becomes 0
+> - Adding logs: 500 × ln(0.001) = 500 × (−6.908) = **−3453.9**
+>
+> A computer stores −3453.9 with no trouble at all.
+
+<!-- -->
+
+> **Picture it:** Cut a pizza slice in half, again and again. Soon the piece is too small to pick up. But if you instead count "how many times did I halve it?", that count just goes 1, 2, 3, 4… and never disappears. That count is the log.
 
 ![Halving a slice]({{ "/assets/images/text-classification-bayesian-networks/05-halving.png" | relative_url }})
 *The slice size shrinks toward zero; the number of halvings just keeps going up by 1.*
 
-## Logs never change the winner
+## Logs never change who wins
 
-The logarithm is an **increasing** function: if a > b then log a > log b. So the class with the largest product is also the class with the largest log score. We get the same prediction, safely.
+You might worry: if we change the numbers, do we change the answer? No.
 
-From Part 7's example:
+The log is an **increasing** function: if a is bigger than b, then log a is bigger than log b. So the class with the biggest product also has the biggest log score.
 
-| | raw score | log score |
-|---|---|---|
-| Food | 0.000301 | −8.108 |
-| Sports | 0.000135 | −8.907 |
+> **Example:** Scores from the worked example in Part 7:
+>
+> | | raw score | log score |
+> |---|---|---|
+> | Food | 0.000301 | −8.108 |
+> | Sports | 0.000135 | −8.907 |
+>
+> Food wins either way. (Remember: with negative numbers, closer to 0 is bigger.)
 
-Food wins either way.
+<!-- -->
 
-> **Key idea:** Logs don't change *which* class wins. They only change the numbers into a range computers can handle.
+> **Key idea:** Logs don't change *which* class wins. They only move the numbers into a range computers can handle.
 
-## Bonus: getting probabilities back (log-sum-exp)
+## Bonus: getting percentages back (the log-sum-exp trick)
 
-Sometimes you want real probabilities, like "this is 91% spam". You can't just do exp(−3453.9): that underflows to 0 again. The standard trick is to **subtract the largest log score first**:
+Sometimes you want a real probability, like "this message is 91% spam". The opposite of log is **exp**, so you'd think you could just compute exp(−3453.9). But that underflows to 0 again!
 
-1. m = max of the log scores
-2. compute exp(score − m) for each class (the biggest becomes exp(0) = 1, so nothing underflows)
-3. divide each by their sum
+The standard trick is to **subtract the largest log score first**:
 
-This is called the **log-sum-exp trick**, and it's exactly what scikit-learn's `predict_proba` does internally.
+1. Find **m**, the largest log score.
+2. Compute exp(score − m) for each class. The biggest one becomes exp(0) = 1, so nothing underflows.
+3. Divide each result by their total, so they add up to 1.
 
-## Try it
+> **Example:** spam = −3453.9, normal = −3456.2. The largest is m = −3453.9.
+>
+> - spam: exp(0) = 1
+> - normal: exp(−2.3) ≈ 0.100
+> - total ≈ 1.100, so P(spam) ≈ 1 / 1.100 = **0.909** and P(normal) ≈ **0.091**.
 
-In Python, run `0.5 ** 1100`. Then run `1100 * math.log(0.5)`. One gives 0.0, the other gives −762.5.
+This is called the **log-sum-exp trick**, and it's exactly what scikit-learn's `predict_proba` does inside.
+
+> **Quick check:** In Python, run `0.5 ** 1100`. Then run `1100 * math.log(0.5)`. One gives 0.0 (underflow), the other gives a normal number, −762.5.
+
+<!-- -->
+
+> **Recap:**
+>
+> - Multiplying many probabilities makes numbers too small to store; they **underflow** to 0.
+> - **Logs turn multiplying into adding**, which keeps numbers in a safe range.
+> - Logs never change which class wins.
+> - To get percentages back, use the **log-sum-exp trick**: subtract the largest score before using exp.
 
 ## Full code
 
-The script multiplies 500 probabilities to show underflow (and finds the word where it happens), adds logs instead, shows the winner doesn't change, and converts huge negative log scores back into probabilities.
+The script multiplies 500 probabilities to show underflow (and finds the exact word where it happens), adds logs instead, shows the winner doesn't change, and turns huge negative log scores back into percentages.
 
 {% raw %}
 ```python

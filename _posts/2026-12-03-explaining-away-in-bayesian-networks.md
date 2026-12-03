@@ -4,11 +4,11 @@ title: "Explaining Away: How Bayesian Networks Reason About Competing Causes (Pa
 date: 2026-12-03 10:11:00 +0500
 categories: [Machine Learning]
 tags: [machine-learning, bayesian-networks, explaining-away, probability, python]
-description: Understand "explaining away" with everyday examples and the textbook sprinkler network, compute every number by hand, and build a small reusable inference engine in Python.
+description: A beginner-friendly explanation of "explaining away" with everyday examples and the classic sprinkler network, every number computed by hand, plus a small reusable inference engine in Python.
 series: text-classification-bayesian-networks
 ---
 
-Here's a puzzle. Oversleeping and traffic jams have nothing to do with each other. But if you **know you were late**, learning that you overslept makes a traffic jam **less** likely. How can two unrelated things suddenly become linked? This effect is called **explaining away**, and it's one of the most useful ideas in probabilistic reasoning.
+Here's a puzzle. Oversleeping and traffic jams have nothing to do with each other. But if you **know you were late**, then learning that you overslept makes a traffic jam **less** likely. How can two unrelated things suddenly become linked? This effect is called **explaining away**, and it's one of the most useful ideas in reasoning with probabilities.
 
 <!--more-->
 
@@ -16,83 +16,125 @@ Here's a puzzle. Oversleeping and traffic jams have nothing to do with each othe
 >
 > 📚 **Series:** Text Classification and Bayesian Networks, Made Simple · Part 11 of 13
 
+<!-- -->
+
+> **Before you start:** You should know the "late to class" network and how to do inference by enumeration (Part 10): add up the matching rows, then divide by the probability of the evidence.
+>
+> **You will learn:** what "explaining away" means, why it happens, and how to calculate it by hand, with two different examples.
+
+## Start with an everyday story
+
+> **Picture it:** Your phone won't turn on. Two possible reasons: the battery is empty, or the phone is broken. You're a bit worried it's broken. Then a friend says: "You left it playing videos all night." Suddenly you relax. The empty battery **explains** the dead phone, so "broken" now seems much less likely. Nothing about the phone changed; only your knowledge did.
+
+That relief is explaining away. Now let's measure it with numbers.
+
 ## The setup
 
-We use the "late to class" network from Part 10: Overslept → Late ← Traffic jam, with P(O) = 0.1, P(T) = 0.2 and the same CPT for Late.
+We use the "late to class" network from Part 10: **Overslept → Late ← Traffic jam**, with P(Overslept) = 0.1, P(Traffic) = 0.2, and the same table for Late.
 
-You are late. Then a friend says: *"you overslept, didn't you?"* How likely is a traffic jam **now**?
+You are late. Then a friend says: *"You overslept, didn't you?"* How likely is a traffic jam **now**?
 
 ## Three numbers tell the whole story
 
-| What we know | P(traffic jam) | How |
+| What we know | P(traffic jam) | How we got it |
 |---|---|---|
-| Nothing yet | **0.200** | the prior |
+| Nothing yet | **0.200** | the starting probability |
 | You are late | **0.603** | 0.1638 / 0.2718 (Part 10) |
 | Late **and** overslept | **0.216** | 0.0198 / (0.0720 + 0.0198) |
 
-The last line uses only the joint rows with L = yes **and** O = yes (0.0720 for T = no, 0.0198 for T = yes).
+> **Example:** How did we get the last line? Keep only the rows from Part 10 where L = yes **and** O = yes:
+>
+> - T = no: 0.0720
+> - T = yes: 0.0198
+>
+> So P(T = yes \| late, overslept) = 0.0198 / (0.0720 + 0.0198) = 0.0198 / 0.0918 = **0.216**.
 
-Learning about one cause (oversleeping) **explains away** the evidence, so the other cause (traffic) drops right back to roughly where it started.
+<!-- -->
 
-It works the other way too:
+> **In plain English:** Being late made traffic look very likely (60%). But once we learn you overslept, that already explains the lateness, so traffic drops back to about 22%, close to where it started.
 
-- P(O = yes \| L = yes) = **0.338**
-- once you know there was a jam: P(O = yes \| L = yes, T = yes) = 0.0198 / 0.1638 = **0.121**
+It works the other way round too:
+
+- P(Overslept \| late) = **0.338**
+- Once you also know there was a jam: P(Overslept \| late, jam) = 0.0198 / 0.1638 = **0.121**
 
 ![Explaining away]({{ "/assets/images/text-classification-bayesian-networks/11-explaining-away.png" | relative_url }})
 *Being late makes both causes more likely; confirming one cause makes the other drop sharply.*
 
-> **Picture it:** Your phone is dead. Maybe the battery is empty, maybe the phone is broken. Then a friend says "you left it playing videos all night". Suddenly "broken" looks much less likely, even though nothing changed about the phone.
-
 ## Why does this happen?
 
-Before you know you're late, the two causes are **independent**: knowing you overslept tells you nothing about traffic (the code below confirms P(T \| O) = P(T) = 0.2).
+Before you know you're late, the two causes are **independent**: knowing you overslept tells you nothing about traffic. (The code below confirms: P(Traffic \| Overslept) = P(Traffic) = 0.2.)
 
-But once you **observe their common effect** (being late), the causes start **competing** to explain it. If one cause is confirmed, the other isn't needed any more.
+> **New word: Independent**
+> Two things are independent if knowing one tells you nothing about the other. Your oversleeping doesn't change the traffic outside.
 
-> **Key idea:** Two causes that were independent become linked once their common effect is observed. This pattern (A → C ← B) is called a **v-structure** or **collider**.
+But once you **observe their shared effect** (being late), the causes start **competing** to explain it. If one cause is confirmed, the other isn't needed any more.
 
-## The textbook sprinkler network
+> **New word: Collider (or v-structure)**
+> The shape A → C ← B, where two arrows meet at one node. Like a "V". Explaining away always happens at a collider once C is observed.
 
-The same idea with the classic numbers from the readings. Rain influences whether people switch the sprinkler on (they rarely do when it rains), and both rain and the sprinkler can make the grass wet.
+<!-- -->
+
+> **Key idea:** Two causes that were independent become linked once their **common effect** is observed. Confirming one cause makes the other less likely.
+
+## A second example: the classic sprinkler network
+
+The same idea, with famous textbook numbers. Rain affects whether people switch the garden sprinkler on (they rarely do when it rains), and both rain and the sprinkler can make the grass wet.
 
 ![Sprinkler network]({{ "/assets/images/text-classification-bayesian-networks/11-sprinkler-dag.png" | relative_url }})
-*The sprinkler DAG with its CPTs.*
+*The sprinkler network with its tables.*
 
-Joint: **P(R, S, W) = P(R) · P(S \| R) · P(W \| S, R)**
+The probability of any combination:
 
-The four joint rows with W = yes are:
+> P(R, S, W) = P(R) · P(S \| R) · P(W \| S, R)
 
-| R | S | P(R) × P(S \| R) × P(W = yes \| S, R) | Value |
+(R = Rain, S = Sprinkler on, W = grass Wet.)
+
+The four rows where the grass is wet (W = yes):
+
+| Rain | Sprinkler | P(R) × P(S \| R) × P(W = yes \| S, R) | Value |
 |---|---|---|---|
 | yes | yes | 0.2 × 0.01 × 0.99 | 0.00198 |
 | yes | no | 0.2 × 0.99 × 0.80 | 0.15840 |
 | no | yes | 0.8 × 0.40 × 0.90 | 0.28800 |
 | no | no | 0.8 × 0.60 × 0.00 | 0 |
 
-Their sum, P(W = yes), is **0.44838**. Now every question is one division:
+They add up to P(W = yes) = **0.44838**. Now every question is one division:
 
 | Question | Calculation | Answer |
 |---|---|---|
-| P(R = yes \| W = yes) | (0.00198 + 0.15840) / 0.44838 | **0.358** |
-| P(S = yes) before evidence | 0.8 × 0.4 + 0.2 × 0.01 | **0.322** |
-| P(S = yes \| W = yes) | (0.00198 + 0.28800) / 0.44838 | **0.647** |
-| P(S = yes \| W = yes, R = yes) | 0.00198 / 0.16038 | **0.012** ← explained away |
+| Did it rain, given wet grass? | (0.00198 + 0.15840) / 0.44838 | **0.358** |
+| Was the sprinkler on, before any clue? | 0.8 × 0.4 + 0.2 × 0.01 | **0.322** |
+| Was the sprinkler on, given wet grass? | (0.00198 + 0.28800) / 0.44838 | **0.647** |
+| Was the sprinkler on, given wet grass **and** rain? | 0.00198 / 0.16038 | **0.012** ← explained away |
 
 ![Sprinkler beliefs]({{ "/assets/images/text-classification-bayesian-networks/11-sprinkler-beliefs.png" | relative_url }})
-*Wet grass makes the sprinkler likely (0.647); learning it rained explains the wet grass away (0.012).*
+*Wet grass makes the sprinkler likely (0.647). Learning it rained explains the wet grass away (0.012).*
 
-## Uses and limits
+> **In plain English:** You see wet grass and think "the sprinkler was probably on" (65%). Then you learn it rained. The rain explains the wet grass, so the sprinkler drops to about 1%.
 
-**Uses:** medical diagnosis (diseases → symptoms), fault diagnosis in machines, spam filtering, risk analysis.
+## Where is this used, and what are the limits?
 
-**Limits:** exact inference is hard in large, densely connected networks (enumeration grows like 2ⁿ), so **approximate** methods are used, such as **sampling**: simulate many random worlds and count.
+**Uses:** medical diagnosis (diseases cause symptoms), finding faults in machines, spam filtering, risk analysis.
 
-**Where does the graph come from?** It can be drawn by experts or **learned from data** (Part 12 shows learning the tables from data).
+**Limits:** listing every row (enumeration) doubles in work with every extra variable, so for large networks people use **approximate** methods, such as **sampling**: simulate many random "days" and count how often things happen.
+
+**Where does the diagram come from?** Experts can draw it, or it can be **learned from data**. Part 12 shows learning the tables from data.
+
+> **Quick check:** In the late-to-class network, does learning that you overslept make a traffic jam **more** or **less** likely, once you know you're late? *(Less: it drops from 0.603 to 0.216.)*
+
+<!-- -->
+
+> **Recap:**
+>
+> - **Explaining away:** when two causes share one effect, confirming one cause makes the other less likely.
+> - Before the effect is observed, the causes are **independent**; after, they compete.
+> - It happens at a **collider** (A → C ← B).
+> - Late example: traffic 0.603 → 0.216. Sprinkler example: 0.647 → 0.012.
 
 ## Full code
 
-Instead of hard-coding each formula, this script builds a small **reusable inference engine**: give it parents and CPTs, ask any P(target \| evidence), and it enumerates for you. We use it on both networks.
+Instead of hard-coding each formula, this script builds a small **reusable inference engine**: give it the arrows and tables, ask any question "P(target \| evidence)", and it lists all the rows for you. We use it on both networks.
 
 {% raw %}
 ```python

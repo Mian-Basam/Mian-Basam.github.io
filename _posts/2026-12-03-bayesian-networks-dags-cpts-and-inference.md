@@ -4,11 +4,11 @@ title: "Bayesian Networks: DAGs, CPTs and Inference by Enumeration (Part 10)"
 date: 2026-12-03 10:10:00 +0500
 categories: [Machine Learning]
 tags: [machine-learning, bayesian-networks, inference, probability, python]
-description: Define a Bayesian network as a DAG plus conditional probability tables, write its joint probability, and answer "I'm late, was there a traffic jam?" by enumeration, by hand and in Python.
+description: A beginner-friendly definition of a Bayesian network (a DAG plus small probability tables), how to multiply the tables together, and how to answer "I'm late, was there a traffic jam?" step by step, by hand and in Python.
 series: text-classification-bayesian-networks
 ---
 
-In Part 9 we saw *why* Bayesian networks are useful. Now let's define one properly, build a small one about being late to class, and use it to reason **backwards** from a clue to its likely cause.
+In Part 9 we saw *why* Bayesian networks are useful. Now let's define one properly, build a small one about being late to class, and use it to reason **backwards**: from a clue to its most likely cause.
 
 <!--more-->
 
@@ -16,36 +16,54 @@ In Part 9 we saw *why* Bayesian networks are useful. Now let's define one proper
 >
 > 📚 **Series:** Text Classification and Bayesian Networks, Made Simple · Part 10 of 13
 
-## The definition
+<!-- -->
 
-A **Bayesian network** (also called a **belief network**) has two parts:
+> **Before you start:** Read Part 9 first, or just know this: a Bayesian network is a diagram of circles (things) and arrows (influences), plus a small table of probabilities for each circle. You'll also need basic multiplication and addition.
+>
+> **You will learn:** the two parts of a Bayesian network, how to compute the probability of any combination, and how to answer "given this clue, how likely is that cause?".
 
-1. **A Directed Acyclic Graph (DAG)**: one circle (**node**) per variable. An arrow A → B means "A directly influences B". A is a **parent** of B, and B is a **child** of A.
-   - **Directed** = arrows have a direction.
-   - **Acyclic** = you can never follow arrows and come back to where you started.
-2. **A Conditional Probability Table (CPT)** for each node: P(node \| its parents). A node with no parents just has its own probability.
+## The definition: two parts
+
+A **Bayesian network** (also called a **belief network**) has exactly two parts.
+
+### Part 1: a diagram called a DAG
+
+> **New word: DAG (Directed Acyclic Graph)**
+> A diagram of circles joined by arrows, with two rules:
+>
+> - **Directed:** every arrow has a direction (A → B).
+> - **Acyclic:** if you follow the arrows, you can never get back to where you started. No loops.
+
+Each circle is called a **node**. An arrow A → B means "A directly influences B". We call A a **parent** of B, and B a **child** of A.
+
+### Part 2: a small table for every circle
+
+> **New word: CPT (Conditional Probability Table)**
+> A small table for each node that says how likely it is, **given its parents**. A node with no parents just has its own probability, like "it rains on 20% of days".
 
 ![DAG rules]({{ "/assets/images/text-classification-bayesian-networks/10-dag-rules.png" | relative_url }})
-*Left: Naive Bayes is itself a Bayesian network. Middle: cycles are forbidden. Right: arrows point from cause to effect.*
+*Left: Naive Bayes is itself a Bayesian network. Middle: loops are not allowed. Right: arrows point from cause to effect.*
 
-> **Picture it:** A Bayesian network is a family tree of influences. To know about a child you only need to ask its parents, not every great-grandparent.
+> **Picture it:** A Bayesian network is like a family tree of influences. To know about a child, you only need to ask its parents, not every great-grandparent.
 
-### The key property
+### The one property that makes it all work
 
-Each node is **conditionally independent of its non-descendants given its parents**. In plain words: once you know a node's parents, nothing else "upstream" tells you anything new about it. This gives the **factorisation** of the joint distribution:
+Each node only depends on its own parents. Once you know the parents, nothing further "upstream" tells you anything new. That lets us write the probability of *everything at once* as a simple product:
 
 > P(X₁, …, Xₙ) = Π P(Xᵢ \| Parents(Xᵢ))
 
-The giant joint table from Part 9 becomes a product of small tables.
+<!-- -->
+
+> **In plain English:** The probability of any full combination = multiply together, for each node, "the probability of this node's value, given its parents' values". (Π means "multiply all of these".) The giant table from Part 9 becomes a product of small tables.
 
 ## An easy example: late to class
 
-Three yes/no variables: **Overslept (O)**, **Traffic jam (T)** and **Late to class (L)**. Either cause can make you late. The two causes don't affect each other, so there's **no arrow** between them.
+Three yes/no variables: **Overslept (O)**, **Traffic jam (T)** and **Late to class (L)**. Either cause can make you late. Oversleeping and traffic don't affect each other, so there is **no arrow** between them.
 
 ![Late to class network]({{ "/assets/images/text-classification-bayesian-networks/10-late-to-class-dag.png" | relative_url }})
-*The DAG with its CPTs. Each table lists only P(… = yes); P(… = no) is 1 minus that.*
+*The DAG with its tables. Each table lists only P(… = yes); P(… = no) is 1 minus that.*
 
-| CPT entry | Value | Meaning |
+| Table entry | Value | Meaning |
 |---|---|---|
 | P(O = yes) | 0.10 | You oversleep on 10% of days |
 | P(T = yes) | 0.20 | Traffic is jammed on 20% of days |
@@ -54,21 +72,39 @@ Three yes/no variables: **Overslept (O)**, **Traffic jam (T)** and **Late to cla
 | P(L = yes \| O = yes, T = no) | 0.90 | Oversleeping alone |
 | P(L = yes \| O = yes, T = yes) | 0.99 | Both |
 
-**The joint:** P(O, T, L) = P(O) · P(T) · P(L \| O, T).
+**The product rule for this network:** P(O, T, L) = P(O) · P(T) · P(L \| O, T).
 
-This needs 1 + 1 + 4 = **6** numbers instead of 2³ − 1 = 7. The saving looks small here, but it becomes huge for larger, sparser networks (Part 9).
+This needs 1 + 1 + 4 = **6** numbers instead of 2³ − 1 = 7. A small saving here, but huge for bigger networks (Part 9).
 
-**Example row:** P(O = no, T = yes, L = yes) = P(O = no) × P(T = yes) × P(L = yes \| O = no, T = yes) = 0.9 × 0.2 × 0.8 = **0.144**.
+> **Example:** What's the chance that you did **not** oversleep, there **was** traffic, and you **were** late?
+>
+> P(O = no, T = yes, L = yes) = P(O = no) × P(T = yes) × P(L = yes \| O = no, T = yes)
+>
+> = 0.9 × 0.2 × 0.8 = **0.144**
+>
+> (P(O = no) = 1 − 0.1 = 0.9.)
 
-## Inference: reasoning backwards
+## Reasoning backwards: inference
 
-**Question:** you are late. What is the probability there was a traffic jam? We want **P(T = yes \| L = yes)**.
+**The question:** you are late. What's the chance there was a traffic jam? We want **P(T = yes \| L = yes)**.
 
-The arrows point from cause to effect, but we're asking from effect to cause. That's what **inference** means here.
+> **New word: Inference**
+> Working out the probability of something you *can't see* (traffic) from something you *can see* (you're late). The arrows point from cause to effect, but here we reason from effect back to cause.
 
-### Inference by enumeration
+<!-- -->
 
-The simplest method: **list every row of the joint that matches the evidence (L = yes), and sum out (add up over) the unknown variable O.**
+> **New word: Evidence**
+> What we have observed and know for sure. Here the evidence is "L = yes" (you're late).
+
+### Inference by enumeration, in three steps
+
+"Enumeration" just means "list them all". The recipe:
+
+1. List every row of the table that matches the evidence (L = yes).
+2. Add up the rows that also match the question (T = yes).
+3. Divide by the total of all matching rows.
+
+Since we don't know O (oversleeping), we include both O = no and O = yes. This is called **summing out** O.
 
 | O | T | P(O) × P(T) × P(L = yes \| O, T) | Value |
 |---|---|---|---|
@@ -77,22 +113,37 @@ The simplest method: **list every row of the joint that matches the evidence (L 
 | yes | no | 0.1 × 0.8 × 0.90 | 0.0720 |
 | yes | yes | 0.1 × 0.2 × 0.99 | **0.0198** |
 
-1. **Numerator**, rows where T = yes: P(T = yes, L = yes) = 0.1440 + 0.0198 = **0.1638**
-2. **Denominator**, all four rows: P(L = yes) = **0.2718**
+1. **Top (rows with T = yes):** P(T = yes, L = yes) = 0.1440 + 0.0198 = **0.1638**
+2. **Bottom (all four rows):** P(L = yes) = 0.0360 + 0.1440 + 0.0720 + 0.0198 = **0.2718**
 3. **Divide:** P(T = yes \| L = yes) = 0.1638 / 0.2718 = **0.603**
 
-Being late raised our belief in a traffic jam from **20% to about 60%**.
+> **In plain English:** Before you knew anything, traffic jams happened on 20% of days. Once you know you're late, the chance there was a jam jumps to about **60%**. Being late is a strong clue.
 
 ![Enumeration]({{ "/assets/images/text-classification-bayesian-networks/10-enumeration.png" | relative_url }})
-*Left: the four matching joint rows. Right: after dividing by their sum, the belief in a traffic jam.*
+*Left: the four matching rows. Right: after dividing by their total, the belief in a traffic jam.*
 
-> **Watch out:** Don't forget the last step: divide by P(evidence). The raw sum 0.1638 is P(T = yes, L = yes), a **joint** probability, not the answer.
+> **Watch out:** Don't forget step 3. The sum 0.1638 is the chance of "a jam **and** being late", not the answer. You must divide by P(evidence) = 0.2718.
 
-> **Key idea:** Inference by enumeration = (1) write down the joint as a product of CPTs, (2) add up the rows that match your question and evidence, (3) divide by the rows that match the evidence alone.
+<!-- -->
+
+> **Key idea:** Inference by enumeration = (1) write the probability as a product of the tables, (2) add up the rows that match your question and evidence, (3) divide by the rows that match the evidence alone.
+
+<!-- -->
+
+> **Quick check:** Using the same table, what is P(L = yes), the overall chance of being late on a random day? *(Add all four rows: 0.2718, about 27%.)*
+
+<!-- -->
+
+> **Recap:**
+>
+> - A Bayesian network = a **DAG** (circles + arrows, no loops) + a **CPT** for each circle.
+> - The probability of any combination = multiply each node's table entry, given its parents.
+> - **Inference** reasons from what we see (evidence) to what we can't see.
+> - **Enumeration:** add matching rows, then divide by P(evidence).
 
 ## Full code
 
-The script checks the graph has no loops, builds the joint from the 6 CPT numbers (and checks all 8 rows sum to 1), and answers P(Traffic \| Late) by enumeration.
+The script checks the graph has no loops, builds every row of the table from the 6 numbers (and checks they add up to 1), and answers P(Traffic \| Late) by enumeration.
 
 {% raw %}
 ```python
