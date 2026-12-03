@@ -118,6 +118,177 @@ These are exactly the numbers scikit-learn prints.
 
 > **Key idea:** TF says "this word is important **here**". IDF says "this word is unusual **in general**". Multiply them, and words that are both present and distinctive stand out.
 
+## More worked examples, step by step
+
+One example is never enough to make an idea stick. Here are several more, all using the same four messages (N = 4). Try each one with a calculator before reading the answer.
+
+First, a reference table you'll use in every example:
+
+| Word | In how many messages (df) | Textbook idf = ln(4 / df) | scikit-learn idf = ln(5 / (1 + df)) + 1 |
+|---|---|---|---|
+| free, now, pizza, tonight | 2 | ln 2 = **0.693** | ln(5/3) + 1 = **1.511** |
+| win, phone, party, at, home, call, me | 1 | ln 4 = **1.386** | ln(5/2) + 1 = **1.916** |
+
+> **New word: TF-IDF score**
+> For one word in one message: **TF-IDF = (how many times the word is in this message) × (its idf)**. In this section "TF-IDF" means the textbook version unless we say scikit-learn.
+
+### Example 2: The TF-IDF of every word in every message
+
+Every word appears only once in its message (TF = 1), so each score is just the word's idf:
+
+> **Example:**
+>
+> | Message | TF-IDF of each word |
+> |---|---|
+> | 1. win a free phone now | win **1.386** · phone **1.386** · free 0.693 · now 0.693 |
+> | 2. free pizza tonight | free 0.693 · pizza 0.693 · tonight 0.693 |
+> | 3. pizza party at home tonight | party **1.386** · at **1.386** · home **1.386** · pizza 0.693 · tonight 0.693 |
+> | 4. call me now | call **1.386** · me **1.386** · now 0.693 |
+
+<!-- -->
+
+> **In plain English:** In each message, the bold words are the ones found nowhere else. They are what makes that message different from the others, so they get the highest scores.
+
+<!-- -->
+
+> **Watch out:** In message 3, "at" scores high (1.386) only because it happens to appear in one of our four messages. IDF only knows about the messages you give it. In a real collection of thousands of messages, "at" would be everywhere and its score would drop close to 0. Bigger collections give more sensible weights.
+
+### Example 3: When the count (TF) matters
+
+So far every TF was 1. Now let's score two **new** messages, using the idf values learned from our four messages.
+
+**Message: "free free free pizza"**
+
+1. Count: free = 3, pizza = 1.
+2. Look up idf: free = 0.693, pizza = 0.693 (both appear in 2 of the 4 messages).
+3. Multiply:
+    - free: 3 × 0.693 = **2.079**
+    - pizza: 1 × 0.693 = **0.693**
+
+"free" scores three times higher simply because it appears three times. That's the **TF** part doing its job.
+
+**Message: "win free free"**
+
+1. Count: win = 1, free = 2.
+2. Look up idf: win = 1.386 (rare), free = 0.693 (common).
+3. Multiply:
+    - win: 1 × 1.386 = **1.386**
+    - free: 2 × 0.693 = **1.386**
+
+> **Key idea:** A tie! Using a common word **twice** gives the same score as using a rare word **once**. TF and IDF pull in opposite directions, and TF-IDF balances them.
+
+### Example 4: A word that's in every message
+
+Imagine a fifth word, "hello", that appears in **all 4** messages (df = 4).
+
+- Textbook: idf = ln(4/4) = ln 1 = **0**, so its TF-IDF is **0** no matter how many times it appears. 10 × 0 = 0.
+- scikit-learn: idf = ln(5/5) + 1 = 0 + 1 = **1**. It's never zero, but it's the **lowest** possible weight.
+
+> **In plain English:** A word that's everywhere tells you nothing about which message you're looking at, so it gets no (or the least) weight.
+
+### Example 5: scikit-learn when all words are equally rare
+
+Message 2, **"free pizza tonight"**. All three words have df = 2, so they all get the same scikit-learn idf of **1.511**.
+
+1. **Raw scores:** free = pizza = tonight = 1 × 1.511 = 1.511
+2. **Length of the row:** √(1.511² + 1.511² + 1.511²) = √(2.283 × 3) = √6.85 = **2.617**
+3. **Divide each by the length:** 1.511 / 2.617 = **0.577**
+
+All three words get **0.577**. When no word is rarer than another, they share the weight equally.
+
+### Example 6: scikit-learn on a message with mixed words
+
+Message 3, **"pizza party at home tonight"**.
+
+1. **Raw scores (TF = 1, so just the idf):**
+    - party, at, home (df = 1): **1.916** each
+    - pizza, tonight (df = 2): **1.511** each
+2. **Square each one:** 1.916² = 3.672 and 1.511² = 2.283
+3. **Add the squares:** 3 × 3.672 + 2 × 2.283 = 11.016 + 4.566 = **15.582**
+4. **Length** = √15.582 = **3.947**
+5. **Divide each raw score by the length:**
+    - party, at, home: 1.916 / 3.947 = **0.485**
+    - pizza, tonight: 1.511 / 3.947 = **0.383**
+
+> **New word: Length of a row (normalising)**
+> Square every number, add them up, take the square root. Dividing by this "length" makes every row the same overall size (1), so long and short messages can be compared fairly.
+
+<!-- -->
+
+> **Quick check:** With the textbook formula, what are the TF-IDF scores for "pizza pizza tonight"? *(pizza: 2 × 0.693 = 1.386; tonight: 1 × 0.693 = 0.693.)*
+
+## TF-IDF with word pairs (n-grams)
+
+In Part 2 we saw that **bigrams** (pairs of neighbouring words) keep a little word order. TF-IDF works on them in exactly the same way: a bigram is just one more "word" with its own count and its own idf.
+
+Let's redo message 1, **"win a free phone now"**, with single words **and** bigrams, as `TfidfVectorizer(ngram_range=(1, 2))` does.
+
+**Step 1: List the pieces.** "a" is dropped (one letter), so the words are win, free, phone, now, and the bigrams are formed from those: "win free", "free phone", "phone now". That's **7 pieces**.
+
+**Step 2: Find each piece's df.** Each bigram appears only in message 1 (df = 1). The words keep their df from before.
+
+| Piece | df | scikit-learn idf |
+|---|---|---|
+| win, phone | 1 | 1.916 |
+| free, now | 2 | 1.511 |
+| win free, free phone, phone now | 1 | 1.916 |
+
+**Step 3: Add the squares.** Five pieces have 1.916 and two have 1.511:
+
+5 × 3.672 + 2 × 2.283 = 18.360 + 4.566 = **22.926**
+
+**Step 4: Length** = √22.926 = **4.788**
+
+**Step 5: Divide.**
+
+- win, phone, win free, free phone, phone now: 1.916 / 4.788 = **0.400**
+- free, now: 1.511 / 4.788 = **0.316**
+
+> **Key idea:** Compare with single words only, where "win" was **0.555**. With bigrams it drops to **0.400**. Nothing is wrong: the row now has 7 pieces instead of 4, and they all share the same total length of 1, so each piece gets a smaller share.
+
+<!-- -->
+
+> **Example:** Message 3 with bigrams gets 9 pieces. The rare ones (party, at, home, and all four bigrams "pizza party", "party at", "at home", "home tonight") each get **0.348**, and the common words pizza and tonight get **0.275**.
+
+### Check it yourself in Python
+
+```python
+import math
+from sklearn.feature_extraction.text import TfidfVectorizer
+
+docs = ["win a free phone now", "free pizza tonight",
+        "pizza party at home tonight", "call me now"]
+N = len(docs)
+df = {"free": 2, "pizza": 2, "tonight": 2, "now": 2, "win": 1, "phone": 1,
+      "party": 1, "at": 1, "home": 1, "call": 1, "me": 1}
+
+# Textbook TF-IDF = count x ln(N / df)
+for msg, counts in [("free free free pizza", {"free": 3, "pizza": 1}),
+                    ("win free free", {"win": 1, "free": 2})]:
+    print(msg, {w: round(c * math.log(N / df[w]), 3) for w, c in counts.items()})
+
+# scikit-learn, single words and then single words + word pairs
+for rng in [(1, 1), (1, 2)]:
+    tfidf = TfidfVectorizer(ngram_range=rng).fit(docs)
+    for i in [0, 2]:
+        row = tfidf.transform([docs[i]]).toarray()[0]
+        print(rng, docs[i], {str(w): round(float(v), 3)
+              for w, v in zip(tfidf.get_feature_names_out(), row) if v > 0})
+```
+
+**Output:**
+
+```text
+free free free pizza {'free': 2.079, 'pizza': 0.693}
+win free free {'win': 1.386, 'free': 1.386}
+(1, 1) win a free phone now {'free': 0.438, 'now': 0.438, 'phone': 0.555, 'win': 0.555}
+(1, 1) pizza party at home tonight {'at': 0.485, 'home': 0.485, 'party': 0.485, 'pizza': 0.383, 'tonight': 0.383}
+(1, 2) win a free phone now {'free': 0.316, 'free phone': 0.4, 'now': 0.316, 'phone': 0.4, 'phone now': 0.4, 'win': 0.4, 'win free': 0.4}
+(1, 2) pizza party at home tonight {'at': 0.348, 'at home': 0.348, 'home': 0.348, 'home tonight': 0.348, 'party': 0.348, 'party at': 0.348, 'pizza': 0.275, 'pizza party': 0.348, 'tonight': 0.275}
+```
+
+Every number matches the hand calculations above.
+
 ## When should you use it?
 
 TF-IDF is the default in search engines and many text models. For **Multinomial Naive Bayes** (Parts 4 to 8) we usually feed plain **counts** instead, because that model is built around counting words. Still, TF-IDF is well worth knowing, and it often helps other models such as logistic regression.
@@ -132,6 +303,8 @@ TF-IDF is the default in search engines and many text models. For **Multinomial 
 > - **IDF** = how rare the word is across all messages; idf = ln(N / df).
 > - A word in every message gets IDF 0; a word in only one message gets the biggest IDF.
 > - scikit-learn adds smoothing and scales each row to length 1, and we can reproduce its numbers by hand.
+> - TF-IDF = count × idf: a common word used twice can score the same as a rare word used once.
+> - Bigrams are treated like extra words; with more pieces in a row, each piece's scaled weight gets smaller.
 
 ## Full code
 

@@ -155,6 +155,132 @@ Now the two rows are different, so the computer can tell the sentences apart.
 
 In scikit-learn, this is one setting: `CountVectorizer(ngram_range=(1, 2))` counts single words **and** pairs.
 
+## More n-gram examples, step by step
+
+N-grams are easiest to understand by doing a few by hand. Grab a pen and try each one before reading the answer.
+
+### Example 1: Cutting one sentence into 1-, 2- and 3-word pieces
+
+Take the sentence **"we love machine learning"**. It has 4 words. Slide a "window" along the sentence, one word at a time:
+
+> **Example:**
+>
+> | Window size | Name | Pieces | How many |
+> |---|---|---|---|
+> | 1 word | unigrams | we · love · machine · learning | 4 |
+> | 2 words | bigrams | we love · love machine · machine learning | 3 |
+> | 3 words | trigrams | we love machine · love machine learning | 2 |
+
+<!-- -->
+
+> **Key idea:** A sentence with **L** words has **L − n + 1** n-grams. Here L = 4, so: unigrams 4 − 1 + 1 = **4**, bigrams 4 − 2 + 1 = **3**, trigrams 4 − 3 + 1 = **2**.
+
+<!-- -->
+
+> **Picture it:** Hold a paper strip with a hole that shows exactly 2 words, and slide it along the sentence from left to right. Every position of the hole shows one bigram.
+
+### Example 2: Catching "not good"
+
+Two short movie reviews:
+
+- Review A: **"the movie was good"** (positive)
+- Review B: **"the movie was not good"** (negative)
+
+**With single words**, the two reviews differ by only one word, "not". The word "good" appears in **both**, so it can't tell them apart.
+
+**With bigrams**, let's list the pairs:
+
+- Review A: "the movie", "movie was", **"was good"**
+- Review B: "the movie", "movie was", **"was not"**, **"not good"**
+
+Now count each bigram in each review (alphabetical order):
+
+> **Example:**
+>
+> | Bigram | movie was | not good | the movie | was good | was not |
+> |---|---|---|---|---|---|
+> | Review A | 1 | 0 | 1 | 1 | 0 |
+> | Review B | 1 | 1 | 1 | 0 | 1 |
+
+The column **"not good"** is 1 only in Review B. A model can learn that "not good" means a bad review, something single words could never show.
+
+### Example 3: The same pair can appear twice
+
+Message: **"free money free money now"** (5 words, so 5 − 2 + 1 = 4 bigrams).
+
+1. Slide the 2-word window: "free money", "money free", "free money", "money now".
+2. Count the repeats:
+
+> **Example:**
+>
+> | Bigram | Count |
+> |---|---|
+> | free money | **2** |
+> | money free | 1 |
+> | money now | 1 |
+> | **Total** | **4** ✓ (matches L − n + 1) |
+
+### Example 4: The cost: many more columns
+
+Every new n-gram becomes a new column in our table. Take three messages:
+
+1. "win free money now"
+2. "free money for you"
+3. "call me now please"
+
+Let's count the vocabulary (the columns):
+
+- **Single words:** win, free, money, now, for, you, call, me, please = **9 columns**
+- **Bigrams:** each message gives 4 − 2 + 1 = 3, so 9 in total, but "free money" appears twice, so only **8 different** ones. Single words + bigrams = 9 + 8 = **17 columns**
+- **Trigrams:** each message gives 4 − 3 + 1 = 2, so **6 different** ones. Everything together = 17 + 6 = **23 columns**
+
+> **Watch out:** Adding n-grams almost **triples** the number of columns here, and most cells are 0. With a big collection of messages this gets large fast. That's why bigrams `(1, 2)` are common, but trigrams and beyond are used carefully.
+
+<!-- -->
+
+> **Quick check:** How many bigrams does "please send the report today" have, and what are they? *(5 words, so 5 − 2 + 1 = 4: "please send", "send the", "the report", "report today".)*
+
+### Check it yourself in Python
+
+```python
+from sklearn.feature_extraction.text import CountVectorizer
+
+# 1. Every 1-, 2- and 3-word piece of one sentence
+analyse = CountVectorizer(ngram_range=(1, 3)).build_analyzer()
+print(analyse("we love machine learning"))
+
+# 2. Bigram counts for two movie reviews
+reviews = ["the movie was good", "the movie was not good"]
+cv = CountVectorizer(ngram_range=(2, 2)).fit(reviews)
+print(list(cv.get_feature_names_out()))
+print(cv.transform(reviews).toarray())
+
+# 3. A bigram can appear more than once
+cv = CountVectorizer(ngram_range=(2, 2)).fit(["free money free money now"])
+row = cv.transform(["free money free money now"]).toarray()[0]
+print({str(w): int(n) for w, n in zip(cv.get_feature_names_out(), row)})
+
+# 4. How fast the vocabulary grows
+corpus = ["win free money now", "free money for you", "call me now please"]
+for r in [(1, 1), (1, 2), (1, 3)]:
+    print(r, len(CountVectorizer(ngram_range=r).fit(corpus).get_feature_names_out()), "columns")
+```
+
+**Output:**
+
+```text
+['we', 'love', 'machine', 'learning', 'we love', 'love machine', 'machine learning', 'we love machine', 'love machine learning']
+['movie was', 'not good', 'the movie', 'was good', 'was not']
+[[1 0 1 1 0]
+ [1 1 1 0 1]]
+{'free money': 2, 'money free': 1, 'money now': 1}
+(1, 1) 9 columns
+(1, 2) 17 columns
+(1, 3) 23 columns
+```
+
+Every number matches the hand calculations above.
+
 ## Four flavours of bag of words
 
 You will meet these names later, so here they are side by side:
@@ -177,6 +303,7 @@ You will meet these names later, so here they are side by side:
 > - **Vocabulary:** the list of every different word in the training messages; its size is \|V\|.
 > - **Bag of words:** for each message, count how often each vocabulary word appears.
 > - A bag forgets word order; counting **bigrams** (word pairs) brings some of it back.
+> - A sentence with L words has **L − n + 1** n-grams; n-grams help catch phrases like "not good", but add many more columns.
 
 ## Full code
 
