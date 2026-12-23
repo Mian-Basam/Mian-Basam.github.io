@@ -1,0 +1,51 @@
+name: Import project sites (temporary)
+
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/import-sites.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: blog
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and copy sites
+        run: |
+          set -euo pipefail
+          B="$PWD/blog"
+          get() { git clone -q --depth 1 "https://github.com/Mian-Basam/$1.git" "src/$1"; }
+          mkdir src
+          get ai-learning-series
+          (cd src/ai-learning-series && npm ci && npm run build)
+          rsync -a --delete src/ai-learning-series/dist/ "$B/ai-learning-series/"
+          for r in cvcraft-resume-builder PDF_Editor; do
+            get "$r"
+            (cd "src/$r" && npm ci && NEXT_PUBLIC_BASE_PATH="/$r" npm run build)
+            rsync -a --delete "src/$r/out/" "$B/$r/"
+          done
+          for r in career-optimizer coding-best-practice image-text-tool Online-CV-using-html-css-and-node-sever rethinking-business-processes-ai tech-talks; do
+            get "$r"
+            rsync -a --delete --exclude='.git*' --exclude=.nojekyll --exclude=README.md --exclude=/tests "src/$r/" "$B/$r/"
+          done
+          sed -i '/href="https:\/\/github.com\/Mian-Basam\/image-text-tool"/d' "$B/image-text-tool/index.html"
+          for r in $(ls src); do test -s "$B/$r/index.html"; done
+          cd "$B"
+          if ! grep -q '^include:' _config.yml; then
+            printf '\n# Project sites are served from folders. Jekyll skips names starting with _ unless listed.\ninclude:\n' >> _config.yml
+            for r in $(ls ../src); do find "$r" -name '_*' -printf '%f\n'; done | sort -u | sed 's/.*/  - "&"/' >> _config.yml
+          fi
+          tail -15 _config.yml
+          git config user.name "Mian-Basam"
+          git config user.email "Mian-Basam@users.noreply.github.com"
+          git add -A
+          git commit -m "Serve project sites from folders"
+          git push
