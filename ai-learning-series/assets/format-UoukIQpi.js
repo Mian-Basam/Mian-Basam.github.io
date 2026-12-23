@@ -1,0 +1,1 @@
+function e(e,t=1){if(!Number.isFinite(e))return`too large`;if(Math.abs(e)>=1e6)return`over a million`;let n=Number(e.toFixed(t));return(Object.is(n,-0)?0:n).toLocaleString(`en-US`,{maximumFractionDigits:t}).replace(`-`,`−`)}var t=(t,n,r=1)=>`ŷ = ${e(t,r)} ${n<0?`−`:`+`} ${e(Math.abs(n),r)}x`;export{e as n,t};

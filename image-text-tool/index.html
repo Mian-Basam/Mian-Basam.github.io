@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image Text Tool</title>
+<meta name="description" content="Add richly formatted text to any image in your browser, with Google Docs-style editing. Free, offline-friendly and private: images never leave your computer.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%234f46e5%22/%3E%3Ctext x=%2232%22 y=%2244%22 font-family=%22Arial%22 font-weight=%22700%22 font-size=%2234%22 fill=%22white%22 text-anchor=%22middle%22%3ET%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Caveat:wght@400;700&family=Dancing+Script:wght@400;700&family=Inter:ital,wght@0,400;0,700;1,400;1,700&family=Lato:ital,wght@0,400;0,700;1,400;1,700&family=Lobster&family=Lora:ital,wght@0,400;0,700;1,400;1,700&family=Merriweather:ital,wght@0,400;0,700;1,400;1,700&family=Montserrat:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Noto+Naskh+Arabic:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;700&family=Open+Sans:ital,wght@0,400;0,700;1,400;1,700&family=Oswald:wght@400;700&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Poppins:ital,wght@0,400;0,700;1,400;1,700&family=Raleway:ital,wght@0,400;0,700;1,400;1,700&family=Roboto:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f3f4f8; --panel: #ffffff; --panel-2: #f8f9fc; --border: #e1e4ee; --text: #1b1e2b; --muted: #6b7185;
+    --accent: #4f46e5; --accent-soft: #eef0ff; --danger: #dc2626;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1117; --panel: #171a26; --panel-2: #1c2030; --border: #2a2f42; --text: #e7e9f1; --muted: #8b91a5; --accent: #8b87ff; --accent-soft: #24254b; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 14px; background: var(--bg); color: var(--text); }
+  button, select, input { font: inherit; color: inherit; }
+
+  /* ---------- top bar ---------- */
+  .topbar { display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--border); flex-wrap: wrap; position: sticky; top: 0; z-index: 20; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-right: 6px; }
+  .brand i { width: 26px; height: 26px; border-radius: 7px; background: var(--accent); color: #fff; display: grid; place-items: center; font-style: normal; font-size: 14px; }
+  .sep { width: 1px; height: 24px; background: var(--border); margin: 0 2px; }
+  .spacer { flex: 1; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); cursor: pointer; white-space: nowrap; text-decoration: none; color: var(--text); }
+  .btn:hover:not(:disabled) { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.ghost { border-color: transparent; background: transparent; }
+  .btn.ghost:hover:not(:disabled) { background: var(--panel-2); border-color: var(--border); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn.icon { width: 34px; padding: 0; }
+  select.sel { height: 34px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); padding: 0 8px; }
+
+  /* ---------- layout ---------- */
+  .app { display: grid; grid-template-columns: 360px 1fr; height: calc(100vh - 51px); }
+  aside { background: var(--panel); border-right: 1px solid var(--border); overflow-y: auto; }
+  main { position: relative; overflow: auto; display: grid; place-items: center; padding: 24px; }
+  .stage { position: relative; box-shadow: 0 6px 30px rgba(0,0,0,.15); background: repeating-conic-gradient(#d9d9d9 0 25%, #fff 0 50%) 0 0 / 18px 18px; line-height: 0; }
+  canvas { display: block; touch-action: none; }
+  .drop { border: 2px dashed var(--border); border-radius: 16px; padding: 48px 36px; text-align: center; color: var(--muted); max-width: 480px; line-height: 1.6; background: var(--panel); }
+  .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop strong { display: block; font-size: 18px; color: var(--text); margin-bottom: 6px; }
+  .drop .btn { margin: 14px 4px 0; }
+
+  /* ---------- sidebar sections ---------- */
+  .sec { border-bottom: 1px solid var(--border); padding: 14px 16px; }
+  .sec > summary { list-style: none; cursor: pointer; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; }
+  .sec > summary::-webkit-details-marker { display: none; }
+  .sec > summary::after { content: "▾"; }
+  .sec:not([open]) > summary::after { content: "▸"; }
+  .sec > .body { margin-top: 12px; }
+  .lbl { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  input[type=number], input[type=text] { width: 100%; height: 32px; border: 1px solid var(--border); border-radius: 7px; background: var(--panel-2); padding: 0 8px; }
+  input[type=color] { width: 100%; height: 32px; border: 1px solid var(--border); border-radius: 7px; background: var(--panel-2); padding: 2px; cursor: pointer; }
+  .range { display: grid; grid-template-columns: 1fr 52px; gap: 8px; align-items: center; }
+  .range input[type=range] { width: 100%; accent-color: var(--accent); }
+  .range output { font-size: 12px; color: var(--muted); text-align: right; }
+  .seg { display: flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg button { flex: 1; height: 32px; border: 0; background: var(--panel-2); cursor: pointer; border-right: 1px solid var(--border); }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .check { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; }
+  .check input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+  /* ---------- rich editor ---------- */
+  .toolbar { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; border: 1px solid var(--border); border-bottom: 0; border-radius: 10px 10px 0 0; background: var(--panel-2); }
+  .tb { height: 30px; min-width: 30px; padding: 0 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; position: relative; }
+  .tb:hover { background: var(--panel); border-color: var(--border); }
+  .tb.on { background: var(--accent-soft); color: var(--accent); }
+  .tb select { height: 30px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); padding: 0 4px; max-width: 132px; }
+  .tb.color { flex-direction: column; gap: 0; padding: 0 5px; }
+  .tb.color b, .tb.color span { line-height: 1; }
+  .tb.color i { display: block; width: 18px; height: 4px; border-radius: 2px; margin-top: 2px; }
+  .tb.color input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .tbsep { width: 1px; background: var(--border); margin: 3px 2px; }
+  .editor { min-height: 96px; max-height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: 0 0 10px 10px; padding: 10px 12px; font-size: 18px; line-height: 1.35; outline: none; }
+  .editor:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .editor:empty::before { content: attr(data-ph); color: var(--muted); }
+  .editor ul, .editor ol { margin: 0; padding-left: 1.4em; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+
+  /* ---------- layers ---------- */
+  .layers { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .layer { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; padding: 6px 6px 6px 10px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+  .layer.sel { border-color: var(--accent); background: var(--accent-soft); }
+  .layer .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+  .layer .name.dim { opacity: .5; }
+  .layer .acts { display: flex; gap: 2px; }
+  .layer .acts button { width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; font-size: 13px; }
+  .layer .acts button:hover { background: var(--panel); }
+  .empty { color: var(--muted); font-size: 13px; }
+  .row-btns { display: flex; gap: 8px; margin-top: 10px; }
+  .row-btns .btn { flex: 1; }
+
+  /* ---------- dialog ---------- */
+  dialog { border: 1px solid var(--border); border-radius: 14px; background: var(--panel); color: var(--text); padding: 20px; width: min(360px, 92vw); }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  dialog h3 { margin: 0 0 10px; }
+  #measure { position: absolute; left: -99999px; top: 0; visibility: hidden; white-space: normal; }
+
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; height: auto; }
+    aside { border-right: 0; border-bottom: 1px solid var(--border); max-height: none; }
+    main { min-height: 60vh; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><i>T</i>Image Text Tool</div>
+  <label class="btn" title="Open an image (or drag & drop / paste)">📂 Open image<input id="file" type="file" accept="image/*" hidden></label>
+  <button class="btn" id="newBlank" title="Start from a blank canvas">＋ Blank canvas</button>
+  <div class="sep"></div>
+  <button class="btn ghost icon" id="undo" title="Undo (Ctrl+Z)" disabled>↶</button>
+  <button class="btn ghost icon" id="redo" title="Redo (Ctrl+Y)" disabled>↷</button>
+  <button class="btn ghost" id="addText" title="Add a text box in the centre" disabled>＋ Text</button>
+  <select class="sel" id="zoom" title="Zoom">
+    <option value="fit">Fit</option><option value="0.25">25%</option><option value="0.5">50%</option><option value="0.75">75%</option>
+    <option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option>
+  </select>
+  <div class="spacer"></div>
+  <button class="btn ghost" id="saveProj" title="Save project to keep editing later" disabled>💾 Save project</button>
+  <label class="btn ghost" title="Open a saved project">📁 Open project<input id="projFile" type="file" accept=".json,application/json" hidden></label>
+  <select class="sel" id="fmt" title="Download format"><option value="png">PNG</option><option value="jpeg">JPG</option><option value="webp">WebP</option></select>
+  <button class="btn primary" id="download" disabled>⬇ Download</button>
+</div>
+
+<div class="app">
+  <aside id="side">
+    <!-- TEXT -->
+    <details class="sec" open>
+      <summary>Text</summary>
+      <div class="body">
+        <div class="toolbar" id="tbar">
+          <span class="tb"><select id="fontSel" title="Font">
+            <optgroup label="Sans serif">
+              <option value="Inter">Inter</option><option value="Roboto">Roboto</option><option value="Open Sans">Open Sans</option>
+              <option value="Lato">Lato</option><option value="Montserrat">Montserrat</option><option value="Poppins">Poppins</option>
+              <option value="Raleway">Raleway</option><option value="Arial">Arial</option><option value="Verdana">Verdana</option>
+            </optgroup>
+            <optgroup label="Serif">
+              <option value="Playfair Display">Playfair Display</option><option value="Merriweather">Merriweather</option>
+              <option value="Lora">Lora</option><option value="Georgia">Georgia</option><option value="Times New Roman">Times New Roman</option>
+            </optgroup>
+            <optgroup label="Display">
+              <option value="Bebas Neue">Bebas Neue</option><option value="Anton">Anton</option><option value="Oswald">Oswald</option><option value="Impact">Impact</option>
+            </optgroup>
+            <optgroup label="Handwriting">
+              <option value="Pacifico">Pacifico</option><option value="Lobster">Lobster</option><option value="Dancing Script">Dancing Script</option>
+              <option value="Caveat">Caveat</option><option value="Permanent Marker">Permanent Marker</option>
+            </optgroup>
+            <optgroup label="Urdu / Arabic">
+              <option value="Noto Nastaliq Urdu">Noto Nastaliq Urdu</option><option value="Noto Naskh Arabic">Noto Naskh Arabic</option>
+            </optgroup>
+            <optgroup label="Monospace"><option value="Courier New">Courier New</option></optgroup>
+          </select></span>
+          <span class="tb"><select id="sizeSel" title="Size of selected text">
+            <option value="">Size</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option>
+            <option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option>
+          </select></span>
+          <span class="tbsep"></span>
+          <button class="tb" data-cmd="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+          <button class="tb" data-cmd="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+          <button class="tb" data-cmd="underline" title="Underline (Ctrl+U)"><u>U</u></button>
+          <button class="tb" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+          <label class="tb color" title="Text colour"><b>A</b><i id="fgBar" style="background:#ffffff"></i><input type="color" id="fgColor" value="#ffffff"></label>
+          <label class="tb color" title="Highlight colour"><span>🖍</span><i id="hlBar" style="background:#ffeb3b"></i><input type="color" id="hlColor" value="#ffeb3b"></label>
+          <span class="tbsep"></span>
+          <button class="tb" data-cmd="insertUnorderedList" title="Bulleted list">• ≡</button>
+          <button class="tb" data-cmd="insertOrderedList" title="Numbered list">1.≡</button>
+          <button class="tb" id="clearFmt" title="Clear formatting of selection">⌫ Tx</button>
+        </div>
+        <div class="editor" id="editor" contenteditable="false" data-ph="Click on the image or press “＋ Text” to add text…" spellcheck="true"></div>
+        <div class="hint">Select words in the box to style just them, like in Google Docs. With nothing selected, the buttons style the whole text. Double-click text on the image to edit it.</div>
+
+        <span class="lbl">Alignment</span>
+        <div class="seg" id="alignSeg">
+          <button data-v="left" title="Align left">⟸</button><button data-v="center" title="Centre">≡</button>
+          <button data-v="right" title="Align right">⟹</button><button data-v="justify" title="Justify">☰</button>
+        </div>
+
+        <div class="grid2">
+          <div><span class="lbl">Base size (px)</span><input type="number" id="baseSize" min="4" max="1000" value="64"></div>
+          <div><span class="lbl">Case</span>
+            <select class="sel" id="caseSel" style="width:100%"><option value="none">As typed</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option><option value="title">Title Case</option></select>
+          </div>
+        </div>
+
+        <span class="lbl">Line spacing</span>
+        <div class="range"><input type="range" id="lineH" min="0.7" max="3" step="0.05" value="1.2"><output id="lineHOut">1.2</output></div>
+        <span class="lbl">Letter spacing (px)</span>
+        <div class="range"><input type="range" id="letterS" min="-10" max="60" step="0.5" value="0"><output id="letterSOut">0</output></div>
+        <span class="lbl">Text box width (0 = no wrapping)</span>
+        <div class="range"><input type="range" id="boxW" min="0" max="4000" step="10" value="0"><output id="boxWOut">auto</output></div>
+
+        <span class="lbl">Direction</span>
+        <div class="seg" id="dirSeg"><button data-v="ltr">Left → right</button><button data-v="rtl">Right → left (Urdu)</button></div>
+      </div>
+    </details>
+
+    <!-- EFFECTS -->
+    <details class="sec" open>
+      <summary>Effects</summary>
+      <div class="body">
+        <span class="lbl">Outline</span>
+        <div class="grid2">
+          <div class="range" style="grid-template-columns:1fr 36px"><input type="range" id="stroke" min="0" max="40" step="0.5" value="0"><output id="strokeOut">0</output></div>
+          <input type="color" id="strokeColor" value="#000000">
+        </div>
+
+        <label class="check"><input type="checkbox" id="shadowOn"> Shadow</label>
+        <div class="grid2" id="shadowBox">
+          <div><span class="lbl">Colour</span><input type="color" id="shadowColor" value="#000000"></div>
+          <div><span class="lbl">Blur</span><input type="number" id="shadowBlur" min="0" max="200" value="12"></div>
+          <div><span class="lbl">Offset X</span><input type="number" id="shadowX" min="-200" max="200" value="4"></div>
+          <div><span class="lbl">Offset Y</span><input type="number" id="shadowY" min="-200" max="200" value="4"></div>
+        </div>
+
+        <label class="check"><input type="checkbox" id="boxOn"> Background box</label>
+        <div id="boxBox">
+          <div class="grid2">
+            <div><span class="lbl">Fill</span><input type="color" id="boxColor" value="#000000"></div>
+            <div><span class="lbl">Fill opacity</span><div class="range" style="grid-template-columns:1fr 36px"><input type="range" id="boxOpacity" min="0" max="100" value="60"><output id="boxOpacityOut">60</output></div></div>
+            <div><span class="lbl">Padding</span><input type="number" id="boxPad" min="0" max="400" value="20"></div>
+            <div><span class="lbl">Corner radius</span><input type="number" id="boxRadius" min="0" max="400" value="12"></div>
+            <div><span class="lbl">Border width</span><input type="number" id="boxBorder" min="0" max="100" value="0"></div>
+            <div><span class="lbl">Border colour</span><input type="color" id="boxBorderColor" value="#ffffff"></div>
+          </div>
+        </div>
+
+        <span class="lbl">Layer opacity</span>
+        <div class="range"><input type="range" id="opacity" min="0" max="100" value="100"><output id="opacityOut">100%</output></div>
+        <span class="lbl">Rotation</span>
+        <div class="range"><input type="range" id="rotate" min="-180" max="180" value="0"><output id="rotateOut">0°</output></div>
+      </div>
+    </details>
+
+    <!-- LAYERS -->
+    <details class="sec" open>
+      <summary>Layers</summary>
+      <div class="body">
+        <ul class="layers" id="layers"></ul>
+        <p class="empty" id="noLayers">No text yet.</p>
+        <div class="row-btns">
+          <button class="btn" id="dup" disabled>⧉ Duplicate</button>
+          <button class="btn" id="del" disabled style="color:var(--danger)">🗑 Delete</button>
+        </div>
+        <div class="hint">Shortcuts: arrows move (Shift = 10 px) · Ctrl+D duplicate · Delete removes · Ctrl+Z / Ctrl+Y undo / redo. Drag the corner handle to resize, the side handle to set the wrap width, and the round top handle to rotate (Shift snaps to 15°).</div>
+      </div>
+    </details>
+  </aside>
+
+  <main id="main">
+    <div class="drop" id="drop">
+      <strong>Drop an image here</strong>
+      or paste one (Ctrl/Cmd + V). Everything stays on your computer.<br>
+      <label class="btn primary">Open image<input id="file2" type="file" accept="image/*" hidden></label>
+      <button class="btn" id="newBlank2">Blank canvas</button>
+    </div>
+    <div class="stage" id="stage" hidden><canvas id="cv"></canvas></div>
+  </main>
+</div>
+
+<dialog id="blankDlg">
+  <form method="dialog">
+    <h3>New blank canvas</h3>
+    <div class="grid2">
+      <div><span class="lbl">Width (px)</span><input type="number" id="bw" value="1200" min="16" max="8000"></div>
+      <div><span class="lbl">Height (px)</span><input type="number" id="bh" value="675" min="16" max="8000"></div>
+    </div>
+    <span class="lbl">Presets</span>
+    <select class="sel" id="bPreset" style="width:100%">
+      <option value="">Custom</option><option value="1200x675">Blog / YouTube thumbnail 16:9 (1200×675)</option>
+      <option value="1080x1080">Instagram post (1080×1080)</option><option value="1080x1920">Story (1080×1920)</option>
+      <option value="1200x627">LinkedIn post (1200×627)</option><option value="1584x396">LinkedIn banner (1584×396)</option>
+      <option value="1920x1080">Slide / Full HD (1920×1080)</option>
+    </select>
+    <div class="grid2">
+      <div><span class="lbl">Background</span><input type="color" id="bc" value="#4f46e5"></div>
+      <div><span class="lbl">&nbsp;</span><label class="check" style="margin:6px 0 0"><input type="checkbox" id="bt"> Transparent</label></div>
+    </div>
+    <div class="row-btns"><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="ok" id="blankOk">Create</button></div>
+  </form>
+</dialog>
+
+<div id="measure"></div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const editor = $('editor'), measureBox = $('measure');
+  let bg = null;              // HTMLImageElement or HTMLCanvasElement
+  let layers = [], sel = -1, fileName = 'image';
+  let drag = null, renderQueued = false;
+  const history = [], future = [];
+
+  // ---------------------------------------------------------------- helpers
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const fam = f => /[\s,]/.test(f) && !/^["']/.test(f) ? `"${f}"` : f;
+  const fontStack = f => `${fam(f)}, Inter, Arial, sans-serif`;
+  const uid = () => Math.random().toString(36).slice(2, 9);
+  function luminance(hex) {
+    const n = parseInt(hex.slice(1), 16); const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  }
+  const toHex = c => { // rgb(...) -> #rrggbb
+    const m = String(c).match(/\d+(\.\d+)?/g); if (!m) return '#000000';
+    return '#' + m.slice(0, 3).map(v => (+v).toString(16).padStart(2, '0')).join('');
+  };
+
+  // ---------------------------------------------------------------- layer model
+  function newLayer(x, y, base) {
+    const size = base ? base.size : Math.max(18, Math.round(Math.min(cv.width, cv.height) / 10));
+    return {
+      id: uid(), html: 'Your text', x, y,
+      font: base ? base.font : 'Montserrat', size, color: base ? base.color : '#ffffff',
+      align: 'center', lineHeight: 1.2, letterSpacing: 0, width: 0, textCase: 'none', dir: 'ltr',
+      stroke: base ? base.stroke : Math.max(1, Math.round(size / 18)), strokeColor: base ? base.strokeColor : '#000000',
+      shadow: base ? { ...base.shadow } : { on: false, color: '#000000', blur: 12, x: 4, y: 4 },
+      box: base ? { ...base.box } : { on: false, color: '#000000', opacity: 60, pad: Math.round(size / 3), radius: 12, border: 0, borderColor: '#ffffff' },
+      opacity: 100, rotate: 0, hidden: false, locked: false
+    };
+  }
+  // the first default text is bold
+  function defaultHtml() { return '<b>Your text</b>'; }
+
+  // ---------------------------------------------------------------- rich text -> runs
+  const BLOCK = new Set(['DIV', 'P', 'LI', 'UL', 'OL', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE']);
+  function parseLayer(l) {
+    measureBox.style.fontFamily = fontStack(l.font);
+    measureBox.style.fontSize = l.size + 'px';
+    measureBox.style.color = l.color;
+    measureBox.style.fontWeight = '400';
+    measureBox.style.fontStyle = 'normal';
+    measureBox.innerHTML = l.html;
+    const paras = []; let cur = { runs: [], marker: null };
+    const flush = force => { if (cur.runs.length || force) { paras.push(cur); cur = { runs: [], marker: null }; } };
+    const decoFor = el => {
+      let underline = false, strike = false, hl = null;
+      for (let e = el; e && e !== measureBox; e = e.parentElement) {
+        const t = e.tagName, cs = getComputedStyle(e), d = cs.textDecorationLine || cs.textDecoration || '';
+        if (t === 'U' || d.includes('underline')) underline = true;
+        if (t === 'S' || t === 'STRIKE' || t === 'DEL' || d.includes('line-through')) strike = true;
+        if (!hl) { const b = cs.backgroundColor; if (b && b !== 'transparent' && !/rgba\(\s*0,\s*0,\s*0,\s*0\s*\)/.test(b)) hl = b; }
+      }
+      return { underline, strike, hl };
+    };
+    const walk = (node, list) => {
+      if (node.nodeType === 3) {
+        const text = node.nodeValue.replace(/ /g, ' ').replace(/[\r\n\t]+/g, ' ');
+        if (!text) return;
+        const el = node.parentElement, cs = getComputedStyle(el);
+        cur.runs.push({
+          text, weight: cs.fontWeight, style: cs.fontStyle, family: cs.fontFamily,
+          size: parseFloat(cs.fontSize), color: cs.color, ...decoFor(el)
+        });
+        return;
+      }
+      if (node.nodeType !== 1) return;
+      const tag = node.tagName;
+      if (tag === 'BR') { flush(true); return; }
+      if (tag === 'UL' || tag === 'OL') {
+        flush(false); let n = 0;
+        node.childNodes.forEach(ch => { if (ch.nodeType === 1 && ch.tagName === 'LI') { n++; walk(ch, { ordered: tag === 'OL', n }); } else walk(ch, list); });
+        flush(false); return;
+      }
+      if (BLOCK.has(tag)) {
+        flush(false);
+        if (tag === 'LI' && list) cur.marker = list.ordered ? list.n + '.' : '•';
+        node.childNodes.forEach(ch => walk(ch, list));
+        flush(false); return;
+      }
+      node.childNodes.forEach(ch => walk(ch, list));
+    };
+    measureBox.childNodes.forEach(ch => walk(ch, null));
+    flush(false);
+    if (!paras.length) paras.push({ runs: [], marker: null });
+    // text case
+    paras.forEach(p => p.runs.forEach(r => {
+      if (l.textCase === 'upper') r.text = r.text.toUpperCase();
+      else if (l.textCase === 'lower') r.text = r.text.toLowerCase();
+      else if (l.textCase === 'title') r.text = r.text.toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
+    }));
+    return paras;
+  }
+
+  const runFont = r => `${r.style} ${r.weight} ${r.size}px ${r.family}`;
+  const loadedFonts = new Set();
+  function ensureFonts(paras) {
+    paras.forEach(p => p.runs.forEach(r => {
+      const f = runFont(r);
+      if (loadedFonts.has(f) || !document.fonts) return;
+      loadedFonts.add(f);
+      document.fonts.load(f, r.text || 'a').then(fs => { if (fs.length) queueRender(); }).catch(() => {});
+    }));
+  }
+
+  function measureText(text, font, ls) {
+    ctx.font = font;
+    return ctx.measureText(text).width + ls * [...text].length;
+  }
+
+  // ---------------------------------------------------------------- layout
+  function layout(l) {
+    const paras = parseLayer(l); ensureFonts(paras);
+    const ls = l.letterSpacing, maxW = l.width > 0 ? l.width : Infinity;
+    const lines = [];
+    const baseRun = { weight: '400', style: 'normal', family: fontStack(l.font), size: l.size, color: l.color, underline: false, strike: false, hl: null };
+    paras.forEach(p => {
+      const first = p.runs[0] || baseRun;
+      let marker = null, indent = 0;
+      if (p.marker) {
+        marker = { ...first, text: p.marker + ' ', underline: false, strike: false, hl: null };
+        marker.w = measureText(marker.text, runFont(marker), ls); indent = marker.w;
+      }
+      // tokens
+      const toks = [];
+      p.runs.forEach(r => r.text.split(/(\s+)/).forEach(t => {
+        if (!t) return;
+        const space = /^\s+$/.test(t); const text = space ? ' ' : t;
+        toks.push({ ...r, text, space, w: measureText(text, runFont(r), ls) });
+      }));
+      let line = { toks: marker ? [marker] : [], w: indent, indent: 0, para: p };
+      const push = () => { lines.push(line); line = { toks: [], w: indent, indent, para: p }; };
+      toks.forEach(t => {
+        if (t.space && !line.toks.some(x => x !== marker)) return; // skip spaces at the start of a line
+        if (!t.space && line.w + t.w > maxW && line.toks.some(x => !x.space && x !== marker)) {
+          while (line.toks.length && line.toks[line.toks.length - 1].space) line.w -= line.toks.pop().w;
+          push();
+        }
+        if (!t.space && t.w > maxW - line.w && maxW !== Infinity) { // break a very long word by characters
+          let buf = '';
+          for (const ch of [...t.text]) {
+            const w = measureText(buf + ch, runFont(t), ls);
+            if (line.w + w > maxW && buf) { line.toks.push({ ...t, text: buf, w: measureText(buf, runFont(t), ls) }); line.w += line.toks[line.toks.length - 1].w; push(); buf = ch; }
+            else buf += ch;
+          }
+          if (buf) { const w = measureText(buf, runFont(t), ls); line.toks.push({ ...t, text: buf, w }); line.w += w; }
+          return;
+        }
+        line.toks.push(t); line.w += t.w;
+      });
+      while (line.toks.length && line.toks[line.toks.length - 1].space) line.w -= line.toks.pop().w;
+      line.last = true; lines.push(line);
+      // mark last line of paragraph for justify
+      for (let i = lines.length - 2; i >= 0 && lines[i].para === p; i--) lines[i].last = false;
+    });
+    lines.forEach(ln => {
+      const sizes = ln.toks.filter(t => t.text.trim()).map(t => t.size);
+      ln.size = sizes.length ? Math.max(...sizes) : (ln.para.runs[0] ? ln.para.runs[0].size : l.size);
+      ln.h = ln.size * l.lineHeight;
+    });
+    const contentW = Math.max(1, ...lines.map(x => x.w));
+    const W = l.width > 0 ? l.width : contentW;
+    const H = lines.reduce((s, x) => s + x.h, 0);
+    return { lines, W, H, left: -W / 2, top: -H / 2 };
+  }
+
+  // ---------------------------------------------------------------- rendering
+  function queueRender() { if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; render(); }); }
+  function roundRect(c, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+  function render(exporting) {
+    if (!bg) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(bg, 0, 0);
+    layers.forEach((l, i) => { if (!l.hidden) drawLayer(l, !exporting && i === sel); });
+  }
+  function drawRunText(t, x, y, ls) {
+    if (!ls) { ctx.fillText(t.text, x, y); return; }
+    let cx = x;
+    for (const ch of [...t.text]) { ctx.fillText(ch, cx, y); cx += ctx.measureText(ch).width + ls; }
+  }
+  function strokeRunText(t, x, y, ls) {
+    if (!ls) { ctx.strokeText(t.text, x, y); return; }
+    let cx = x;
+    for (const ch of [...t.text]) { ctx.strokeText(ch, cx, y); cx += ctx.measureText(ch).width + ls; }
+  }
+  function drawLayer(l, selected) {
+    const m = layout(l); l._m = m;
+    const pad = l.box.on ? l.box.pad : 0;
+    ctx.save();
+    ctx.translate(l.x, l.y); ctx.rotate(l.rotate * Math.PI / 180);
+    ctx.globalAlpha = l.opacity / 100;
+    // background box
+    if (l.box.on) {
+      roundRect(ctx, m.left - pad, m.top - pad, m.W + pad * 2, m.H + pad * 2, l.box.radius);
+      ctx.save(); ctx.globalAlpha = (l.opacity / 100) * (l.box.opacity / 100); ctx.fillStyle = l.box.color; ctx.fill(); ctx.restore();
+      if (l.box.border > 0) { ctx.lineWidth = l.box.border; ctx.strokeStyle = l.box.borderColor; ctx.stroke(); }
+    }
+    // positions
+    const placed = [];
+    let y = m.top;
+    m.lines.forEach(ln => {
+      const base = y + (ln.h - ln.size) / 2 + ln.size * 0.82;
+      let extra = 0, align = l.align;
+      if (align === 'justify') {
+        const gaps = ln.toks.filter(t => t.space).length;
+        if (!ln.last && gaps && l.width > 0) extra = (m.W - ln.w) / gaps;
+        align = l.dir === 'rtl' ? 'right' : 'left';
+      }
+      const free = m.W - ln.w;
+      let x = m.left + (align === 'center' ? free / 2 : align === 'right' ? free : 0) + (l.dir === 'rtl' ? 0 : ln.indent);
+      const toks = l.dir === 'rtl' ? [...ln.toks].reverse() : ln.toks;
+      if (l.dir === 'rtl') x = m.left + (align === 'center' ? free / 2 : align === 'right' ? free : 0);
+      toks.forEach(t => { const w = t.w + (t.space ? extra : 0); placed.push({ t, x, base, w, size: t.size }); x += w; });
+      y += ln.h;
+    });
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.direction = l.dir;
+    const ls = l.letterSpacing;
+    // highlights
+    placed.forEach(p => { if (p.t.hl) { ctx.fillStyle = p.t.hl; ctx.fillRect(p.x, p.base - p.size * 0.88, p.w, p.size * 1.12); } });
+    const setShadow = on => {
+      if (on && l.shadow.on) { ctx.shadowColor = l.shadow.color; ctx.shadowBlur = l.shadow.blur; ctx.shadowOffsetX = l.shadow.x; ctx.shadowOffsetY = l.shadow.y; }
+      else { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; }
+    };
+    // outline pass (carries the shadow if there is an outline)
+    if (l.stroke > 0) {
+      setShadow(true);
+      ctx.lineJoin = 'round'; ctx.miterLimit = 2; ctx.lineWidth = l.stroke * 2; ctx.strokeStyle = l.strokeColor;
+      placed.forEach(p => { if (p.t.space) return; ctx.font = runFont(p.t); strokeRunText(p.t, p.x, p.base, ls); });
+    }
+    // fill pass
+    setShadow(l.stroke <= 0);
+    placed.forEach(p => {
+      ctx.font = runFont(p.t); ctx.fillStyle = p.t.color;
+      if (!p.t.space) drawRunText(p.t, p.x, p.base, ls);
+      if (p.t.underline || p.t.strike) {
+        const th = Math.max(1, p.size / 15);
+        ctx.fillStyle = p.t.color;
+        if (p.t.underline) ctx.fillRect(p.x, p.base + p.size * 0.1, p.w, th);
+        if (p.t.strike) ctx.fillRect(p.x, p.base - p.size * 0.3, p.w, th);
+      }
+    });
+    setShadow(false);
+    // selection frame + handles
+    if (selected) {
+      const k = handleScale();
+      const fx = m.left - pad, fy = m.top - pad, fw = m.W + pad * 2, fh = m.H + pad * 2;
+      ctx.globalAlpha = 1;
+      ctx.setLineDash([6 * k, 4 * k]); ctx.lineWidth = 1.5 * k; ctx.strokeStyle = '#4f46e5';
+      ctx.strokeRect(fx, fy, fw, fh); ctx.setLineDash([]);
+      if (!l.locked) {
+        const hs = 9 * k;
+        ctx.fillStyle = '#fff'; ctx.lineWidth = 2 * k;
+        // rotate handle
+        ctx.beginPath(); ctx.moveTo(0, fy); ctx.lineTo(0, fy - 26 * k); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, fy - 26 * k, hs * 0.75, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // width handle (right middle) and scale handle (bottom right)
+        [[fx + fw, 0], [fx + fw, fy + fh]].forEach(([hx, hy], i) => {
+          ctx.fillRect(hx - hs / 2, hy - hs / 2, hs, hs); ctx.strokeRect(hx - hs / 2, hy - hs / 2, hs, hs);
+          if (i === 1) { ctx.fillStyle = '#4f46e5'; ctx.fillRect(hx - hs / 4, hy - hs / 4, hs / 2, hs / 2); ctx.fillStyle = '#fff'; }
+        });
+      }
+    }
+    ctx.restore();
+  }
+  function handleScale() { const r = cv.getBoundingClientRect(); return r.width ? cv.width / r.width : 1; }
+
+  // ---------------------------------------------------------------- hit testing
+  function toLocal(l, px, py) {
+    const a = -l.rotate * Math.PI / 180, dx = px - l.x, dy = py - l.y;
+    return { x: dx * Math.cos(a) - dy * Math.sin(a), y: dx * Math.sin(a) + dy * Math.cos(a) };
+  }
+  function frameOf(l) {
+    const m = l._m || layout(l), pad = l.box.on ? l.box.pad : 0;
+    return { x: m.left - pad, y: m.top - pad, w: m.W + pad * 2, h: m.H + pad * 2 };
+  }
+  function hitHandle(px, py) {
+    if (sel < 0) return null; const l = layers[sel]; if (l.locked || l.hidden) return null;
+    const p = toLocal(l, px, py), f = frameOf(l), k = handleScale(), r = 12 * k;
+    if (Math.hypot(p.x - 0, p.y - (f.y - 26 * k)) < r) return 'rotate';
+    if (Math.abs(p.x - (f.x + f.w)) < r && Math.abs(p.y - (f.y + f.h)) < r) return 'scale';
+    if (Math.abs(p.x - (f.x + f.w)) < r && Math.abs(p.y) < r) return 'width';
+    return null;
+  }
+  function hitLayer(px, py) {
+    for (let i = layers.length - 1; i >= 0; i--) {
+      const l = layers[i]; if (l.hidden) continue;
+      const p = toLocal(l, px, py), f = frameOf(l);
+      if (p.x >= f.x && p.x <= f.x + f.w && p.y >= f.y && p.y <= f.y + f.h) return i;
+    }
+    return -1;
+  }
+  function pointer(e) {
+    const r = cv.getBoundingClientRect(), p = e.touches ? e.touches[0] : e;
+    return { x: (p.clientX - r.left) * cv.width / r.width, y: (p.clientY - r.top) * cv.height / r.height };
+  }
+
+  // ---------------------------------------------------------------- canvas interaction
+  cv.addEventListener('pointerdown', e => {
+    if (!bg) return;
+    cv.setPointerCapture(e.pointerId);
+    const p = pointer(e), h = hitHandle(p.x, p.y);
+    if (h) {
+      const l = layers[sel];
+      drag = { mode: h, start: p, orig: JSON.parse(JSON.stringify(l)), dist: Math.hypot(p.x - l.x, p.y - l.y) };
+      return;
+    }
+    const i = hitLayer(p.x, p.y);
+    if (i >= 0) {
+      select(i);
+      if (!layers[i].locked) drag = { mode: 'move', dx: p.x - layers[i].x, dy: p.y - layers[i].y, moved: false };
+    } else {
+      addLayerAt(p.x, p.y);
+    }
+  });
+  cv.addEventListener('mousedown', e => e.preventDefault()); // keep keyboard focus in the text editor
+  cv.addEventListener('pointermove', e => {
+    const p = pointer(e);
+    if (!drag) { cv.style.cursor = hitHandle(p.x, p.y) === 'rotate' ? 'grab' : hitHandle(p.x, p.y) ? 'nwse-resize' : hitLayer(p.x, p.y) >= 0 ? 'move' : 'crosshair'; return; }
+    const l = layers[sel]; if (!l) return;
+    if (drag.mode === 'move') { l.x = p.x - drag.dx; l.y = p.y - drag.dy; drag.moved = true; }
+    else if (drag.mode === 'rotate') {
+      let ang = Math.atan2(p.y - l.y, p.x - l.x) * 180 / Math.PI + 90;
+      if (ang > 180) ang -= 360;
+      if (e.shiftKey) ang = Math.round(ang / 15) * 15;
+      l.rotate = Math.round(ang);
+    } else if (drag.mode === 'scale') {
+      const k = clamp(Math.hypot(p.x - l.x, p.y - l.y) / Math.max(1, drag.dist), 0.05, 40), o = drag.orig;
+      l.size = Math.max(4, Math.round(o.size * k)); l.width = o.width ? Math.round(o.width * k) : 0;
+      l.stroke = +(o.stroke * k).toFixed(1); l.letterSpacing = +(o.letterSpacing * k).toFixed(1);
+      l.box.pad = Math.round(o.box.pad * k); l.box.radius = Math.round(o.box.radius * k);
+    } else if (drag.mode === 'width') {
+      const q = toLocal(l, p.x, p.y), pad = l.box.on ? l.box.pad : 0;
+      l.width = Math.max(20, Math.round(2 * (q.x - pad)));
+    }
+    drag.changed = true; queueRender(); syncPanel(false);
+  });
+  const endDrag = () => { if (drag && drag.changed) commit(); drag = null; };
+  cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+  cv.addEventListener('dblclick', e => {
+    const p = pointer(e), i = hitLayer(p.x, p.y);
+    if (i >= 0) { select(i); focusEditor(true); }
+  });
+
+  function addLayerAt(x, y) {
+    const base = sel >= 0 ? layers[sel] : null;
+    const l = newLayer(x, y, base); l.html = defaultHtml();
+    layers.push(l); select(layers.length - 1); commit(); focusEditor(true);
+  }
+  function select(i) { sel = i; loadEditor(); syncPanel(true); render(); }
+
+  // ---------------------------------------------------------------- editor
+  document.execCommand('defaultParagraphSeparator', false, 'div');
+  function loadEditor() {
+    const l = layers[sel];
+    editor.contentEditable = l ? 'true' : 'false';
+    if (!l) { editor.innerHTML = ''; return; }
+    editor.innerHTML = l.html;
+    editor.style.fontFamily = fontStack(l.font);
+    editor.style.color = l.color;
+    editor.style.background = luminance(l.color) > 0.6 ? '#2b2f3a' : '#ffffff';
+    editor.style.textAlign = l.align === 'justify' ? 'justify' : l.align;
+    editor.style.direction = l.dir;
+    editor.style.letterSpacing = '0';
+    editor.style.textTransform = { upper: 'uppercase', lower: 'lowercase', title: 'capitalize', none: 'none' }[l.textCase];
+  }
+  function focusEditor(selectAll) {
+    setTimeout(() => focusEditorNow(selectAll), 0);
+  }
+  function focusEditorNow(selectAll) {
+    editor.focus();
+    if (selectAll) { const r = document.createRange(); r.selectNodeContents(editor); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+  }
+  let editTimer = null;
+  editor.addEventListener('input', () => {
+    const l = layers[sel]; if (!l) return;
+    l.html = editor.innerHTML; queueRender(); renderLayerList();
+    clearTimeout(editTimer); editTimer = setTimeout(commit, 500);
+  });
+  editor.addEventListener('paste', e => { // paste as plain text, keeps your formatting consistent
+    e.preventDefault();
+    const t = (e.clipboardData || window.clipboardData).getData('text/plain');
+    document.execCommand('insertText', false, t);
+  });
+  let savedRange = null;
+  function editorHasSelection() {
+    const s = getSelection(); if (!s.rangeCount) return false;
+    const r = s.getRangeAt(0);
+    return editor.contains(r.commonAncestorContainer) && !r.collapsed;
+  }
+  document.addEventListener('selectionchange', () => {
+    const s = getSelection();
+    if (s.rangeCount && editor.contains(s.getRangeAt(0).commonAncestorContainer)) { savedRange = s.getRangeAt(0).cloneRange(); updateToolbarState(); }
+  });
+  function restoreRange() {
+    if (!savedRange) return false;
+    const s = getSelection(); s.removeAllRanges(); s.addRange(savedRange); return !savedRange.collapsed;
+  }
+  // run a formatting command on the selection, or on all text when nothing is selected
+  function exec(cmd, val, css = true) {
+    if (sel < 0) return;
+    editor.focus();
+    const hadSel = restoreRange() && editorHasSelection();
+    if (!hadSel) { const r = document.createRange(); r.selectNodeContents(editor); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    document.execCommand('styleWithCSS', false, css);
+    document.execCommand(cmd, false, val);
+    if (!hadSel) { const s = getSelection(); s.collapseToEnd(); }
+    layers[sel].html = editor.innerHTML; queueRender(); renderLayerList(); commit(); updateToolbarState();
+  }
+  document.querySelectorAll('#tbar [data-cmd]').forEach(b => {
+    b.addEventListener('mousedown', e => e.preventDefault());
+    b.addEventListener('click', () => exec(b.dataset.cmd));
+  });
+  $('fontSel').addEventListener('change', e => {
+    if (sel < 0) return;
+    if (savedRange && !savedRange.collapsed) exec('fontName', e.target.value);
+    else { // whole text: change the base font and remove inner font overrides
+      const l = layers[sel]; l.font = e.target.value;
+      measureBox.innerHTML = l.html; measureBox.querySelectorAll('[style]').forEach(n => n.style.fontFamily = ''); measureBox.querySelectorAll('font[face]').forEach(n => n.removeAttribute('face'));
+      l.html = measureBox.innerHTML; loadEditor(); queueRender(); commit();
+    }
+  });
+  $('sizeSel').addEventListener('change', e => {
+    const v = e.target.value; e.target.value = ''; if (!v || sel < 0) return;
+    editor.focus(); const hadSel = restoreRange() && editorHasSelection();
+    if (!hadSel) { const r = document.createRange(); r.selectNodeContents(editor); getSelection().removeAllRanges(); getSelection().addRange(r); }
+    document.execCommand('styleWithCSS', false, false);
+    document.execCommand('fontSize', false, '7');
+    editor.querySelectorAll('font[size="7"]').forEach(f => {
+      const s = document.createElement('span'); s.style.fontSize = v + 'em';
+      f.querySelectorAll('[style]').forEach(n => n.style.fontSize = '');
+      while (f.firstChild) s.appendChild(f.firstChild); f.replaceWith(s);
+    });
+    // legacy CSS keyword sizes from some browsers
+    editor.querySelectorAll('span').forEach(s => { if (/xxx-large|-webkit-xxx-large/.test(s.style.fontSize)) s.style.fontSize = v + 'em'; });
+    layers[sel].html = editor.innerHTML; queueRender(); commit();
+  });
+  $('fgColor').addEventListener('input', e => { $('fgBar').style.background = e.target.value; });
+  $('fgColor').addEventListener('change', e => {
+    if (sel < 0) return;
+    if (savedRange && !savedRange.collapsed) exec('foreColor', e.target.value);
+    else { // whole text: base colour and drop inner colour overrides
+      const l = layers[sel]; l.color = e.target.value;
+      measureBox.innerHTML = l.html; measureBox.querySelectorAll('[style]').forEach(n => n.style.color = ''); measureBox.querySelectorAll('font[color]').forEach(n => n.removeAttribute('color'));
+      l.html = measureBox.innerHTML; loadEditor(); queueRender(); commit();
+    }
+  });
+  $('hlColor').addEventListener('input', e => { $('hlBar').style.background = e.target.value; });
+  $('hlColor').addEventListener('change', e => exec('hiliteColor', e.target.value));
+  $('clearFmt').addEventListener('mousedown', e => e.preventDefault());
+  $('clearFmt').addEventListener('click', () => {
+    if (sel < 0) return;
+    if (savedRange && !savedRange.collapsed) {
+      exec('removeFormat');
+      exec('hiliteColor', 'transparent');
+    } else { // whole text -> plain text, keep line breaks
+      const l = layers[sel];
+      const lines = editor.innerText.split('\n');
+      l.html = lines.map(t => t ? t.replace(/&/g, '&amp;').replace(/</g, '&lt;') : '<br>').map((t, i) => i ? `<div>${t}</div>` : t).join('');
+      loadEditor(); queueRender(); renderLayerList(); commit();
+    }
+  });
+  function updateToolbarState() {
+    ['bold', 'italic', 'underline', 'strikeThrough', 'insertUnorderedList', 'insertOrderedList'].forEach(c => {
+      const b = document.querySelector(`#tbar [data-cmd="${c}"]`);
+      try { b.classList.toggle('on', document.queryCommandState(c)); } catch (e) {}
+    });
+    const s = getSelection();
+    if (s.rangeCount && editor.contains(s.anchorNode)) {
+      const el = s.anchorNode.nodeType === 3 ? s.anchorNode.parentElement : s.anchorNode;
+      const cs = getComputedStyle(el);
+      const f = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+      if ([...$('fontSel').options].some(o => o.value === f)) $('fontSel').value = f;
+      const hex = toHex(cs.color); $('fgColor').value = hex; $('fgBar').style.background = hex;
+    }
+  }
+
+  // ---------------------------------------------------------------- panel controls (layer-level)
+  function bindNum(id, apply, fmt) {
+    const el = $(id), out = $(id + 'Out');
+    el.addEventListener('input', () => { if (sel < 0) return; apply(layers[sel], +el.value); if (out) out.textContent = fmt ? fmt(+el.value) : el.value; queueRender(); scheduleCommit(); });
+  }
+  let commitTimer = null; const scheduleCommit = () => { clearTimeout(commitTimer); commitTimer = setTimeout(commit, 400); };
+  bindNum('baseSize', (l, v) => { if (v >= 4) { l.size = v; } });
+  bindNum('lineH', (l, v) => l.lineHeight = v);
+  bindNum('letterS', (l, v) => l.letterSpacing = v);
+  bindNum('boxW', (l, v) => l.width = v, v => v ? v + 'px' : 'auto');
+  bindNum('stroke', (l, v) => l.stroke = v);
+  bindNum('shadowBlur', (l, v) => l.shadow.blur = v);
+  bindNum('shadowX', (l, v) => l.shadow.x = v);
+  bindNum('shadowY', (l, v) => l.shadow.y = v);
+  bindNum('boxOpacity', (l, v) => l.box.opacity = v);
+  bindNum('boxPad', (l, v) => l.box.pad = v);
+  bindNum('boxRadius', (l, v) => l.box.radius = v);
+  bindNum('boxBorder', (l, v) => l.box.border = v);
+  bindNum('opacity', (l, v) => l.opacity = v, v => v + '%');
+  bindNum('rotate', (l, v) => l.rotate = v, v => v + '°');
+  const bindColor = (id, apply) => $(id).addEventListener('input', e => { if (sel < 0) return; apply(layers[sel], e.target.value); queueRender(); scheduleCommit(); });
+  bindColor('strokeColor', (l, v) => l.strokeColor = v);
+  bindColor('shadowColor', (l, v) => l.shadow.color = v);
+  bindColor('boxColor', (l, v) => l.box.color = v);
+  bindColor('boxBorderColor', (l, v) => l.box.borderColor = v);
+  $('shadowOn').addEventListener('change', e => { if (sel < 0) return; layers[sel].shadow.on = e.target.checked; syncPanel(false); render(); commit(); });
+  $('boxOn').addEventListener('change', e => { if (sel < 0) return; layers[sel].box.on = e.target.checked; syncPanel(false); render(); commit(); });
+  $('caseSel').addEventListener('change', e => { if (sel < 0) return; layers[sel].textCase = e.target.value; loadEditor(); render(); commit(); });
+  const bindSeg = (id, key) => $(id).querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    if (sel < 0) return; const l = layers[sel]; l[key] = b.dataset.v;
+    if (key === 'dir') l.align = b.dataset.v === 'rtl' ? 'right' : (l.align === 'right' ? 'left' : l.align);
+    loadEditor(); syncPanel(false); render(); commit();
+  }));
+  bindSeg('alignSeg', 'align'); bindSeg('dirSeg', 'dir');
+
+  const layerControls = ['baseSize', 'caseSel', 'lineH', 'letterS', 'boxW', 'stroke', 'strokeColor', 'shadowOn', 'shadowColor', 'shadowBlur', 'shadowX', 'shadowY',
+    'boxOn', 'boxColor', 'boxOpacity', 'boxPad', 'boxRadius', 'boxBorder', 'boxBorderColor', 'opacity', 'rotate', 'dup', 'del', 'fontSel', 'sizeSel', 'fgColor', 'hlColor'];
+  function syncPanel(full) {
+    const l = layers[sel];
+    layerControls.forEach(id => $(id).disabled = !l);
+    document.querySelectorAll('#tbar button, .seg button').forEach(b => b.disabled = !l);
+    $('download').disabled = $('saveProj').disabled = $('addText').disabled = !bg;
+    if (full !== false) renderLayerList();
+    if (!l) return;
+    const setR = (id, v, fmt) => { $(id).value = v; const o = $(id + 'Out'); if (o) o.textContent = fmt ? fmt(v) : v; };
+    $('baseSize').value = l.size; $('caseSel').value = l.textCase;
+    setR('lineH', l.lineHeight); setR('letterS', l.letterSpacing); setR('boxW', l.width, v => v ? v + 'px' : 'auto');
+    $('boxW').max = Math.max(4000, cv.width);
+    setR('stroke', l.stroke); $('strokeColor').value = l.strokeColor;
+    $('shadowOn').checked = l.shadow.on; $('shadowBox').style.display = l.shadow.on ? '' : 'none';
+    $('shadowColor').value = l.shadow.color; $('shadowBlur').value = l.shadow.blur; $('shadowX').value = l.shadow.x; $('shadowY').value = l.shadow.y;
+    $('boxOn').checked = l.box.on; $('boxBox').style.display = l.box.on ? '' : 'none';
+    $('boxColor').value = l.box.color; setR('boxOpacity', l.box.opacity); $('boxPad').value = l.box.pad; $('boxRadius').value = l.box.radius;
+    $('boxBorder').value = l.box.border; $('boxBorderColor').value = l.box.borderColor;
+    setR('opacity', l.opacity, v => v + '%'); setR('rotate', l.rotate, v => v + '°');
+    $('alignSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === l.align));
+    $('dirSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === l.dir));
+    if (full) { $('fontSel').value = l.font; $('fgColor').value = l.color; $('fgBar').style.background = l.color; }
+  }
+
+  // ---------------------------------------------------------------- layers panel
+  function plainOf(l) { measureBox.innerHTML = l.html.replace(/<\/(li|div|p|h\d)>|<br\s*\/?>/gi, ' · '); return (measureBox.textContent || '').replace(/(\s*·\s*)+/g, ' · ').replace(/^\s*·\s*|\s*·\s*$/g, '').trim() || '(empty)'; }
+  function renderLayerList() {
+    const ul = $('layers'); ul.innerHTML = '';
+    $('noLayers').hidden = layers.length > 0;
+    [...layers.keys()].reverse().forEach(i => {
+      const l = layers[i], li = document.createElement('li');
+      li.className = 'layer' + (i === sel ? ' sel' : '');
+      li.innerHTML = `<span class="name${l.hidden ? ' dim' : ''}"></span><span class="acts">
+        <button data-a="up" title="Bring forward">▲</button><button data-a="down" title="Send backward">▼</button>
+        <button data-a="hide" title="${l.hidden ? 'Show' : 'Hide'}">${l.hidden ? '🙈' : '👁'}</button>
+        <button data-a="lock" title="${l.locked ? 'Unlock' : 'Lock'}">${l.locked ? '🔒' : '🔓'}</button></span>`;
+      li.querySelector('.name').textContent = plainOf(l);
+      li.addEventListener('click', e => {
+        const a = e.target.dataset && e.target.dataset.a;
+        if (!a) { select(i); return; }
+        e.stopPropagation();
+        if (a === 'up' && i < layers.length - 1) { [layers[i], layers[i + 1]] = [layers[i + 1], layers[i]]; sel = i + 1; }
+        if (a === 'down' && i > 0) { [layers[i], layers[i - 1]] = [layers[i - 1], layers[i]]; sel = i - 1; }
+        if (a === 'hide') l.hidden = !l.hidden;
+        if (a === 'lock') l.locked = !l.locked;
+        render(); renderLayerList(); commit();
+      });
+      ul.appendChild(li);
+    });
+  }
+  $('dup').addEventListener('click', duplicate);
+  $('del').addEventListener('click', removeSel);
+  function duplicate() {
+    if (sel < 0) return;
+    const c = JSON.parse(JSON.stringify(layers[sel])); c.id = uid(); c.x += 24; c.y += 24; c.locked = false;
+    layers.splice(sel + 1, 0, c); select(sel + 1); commit();
+  }
+  function removeSel() {
+    if (sel < 0) return;
+    layers.splice(sel, 1); sel = Math.min(sel, layers.length - 1); loadEditor(); syncPanel(true); render(); commit();
+  }
+  $('addText').addEventListener('click', () => { if (bg) addLayerAt(cv.width / 2, cv.height / 2); });
+
+  // ---------------------------------------------------------------- history
+  function snapshot() { return JSON.stringify({ layers: layers.map(l => { const { _m, ...rest } = l; return rest; }), sel }); }
+  let lastSnap = null;
+  function commit() {
+    const s = snapshot(); if (s === lastSnap) return;
+    if (lastSnap !== null) history.push(lastSnap);
+    if (history.length > 200) history.shift();
+    lastSnap = s; future.length = 0; updateUndo();
+  }
+  function restore(s) { const o = JSON.parse(s); layers = o.layers; sel = Math.min(o.sel, layers.length - 1); lastSnap = s; loadEditor(); syncPanel(true); render(); updateUndo(); }
+  function undo() { if (!history.length) return; future.push(lastSnap); restore(history.pop()); }
+  function redo() { if (!future.length) return; history.push(lastSnap); restore(future.pop()); }
+  function updateUndo() { $('undo').disabled = !history.length; $('redo').disabled = !future.length; }
+  $('undo').addEventListener('click', undo); $('redo').addEventListener('click', redo);
+
+  // ---------------------------------------------------------------- keyboard
+  window.addEventListener('keydown', e => {
+    const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+    if (mod && k === 'z' && !e.shiftKey) { e.preventDefault(); clearTimeout(editTimer); if (layers[sel] && document.activeElement === editor) { layers[sel].html = editor.innerHTML; commit(); } undo(); return; }
+    if (mod && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); redo(); return; }
+    const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName) || document.activeElement === editor;
+    if (typing) { if (e.key === 'Escape' && document.activeElement === editor) editor.blur(); return; }
+    if (mod && k === 'd') { e.preventDefault(); duplicate(); return; }
+    if (sel < 0) return;
+    const l = layers[sel], step = e.shiftKey ? 10 : 1;
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeSel(); return; }
+    if (e.key === 'Enter') { e.preventDefault(); focusEditor(true); return; }
+    if (l.locked) return;
+    const mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (mv) { e.preventDefault(); l.x += mv[0]; l.y += mv[1]; render(); scheduleCommit(); }
+  });
+
+  // ---------------------------------------------------------------- loading images
+  function setBackground(source, name) {
+    bg = source; fileName = name || 'image';
+    cv.width = source.naturalWidth || source.width; cv.height = source.naturalHeight || source.height;
+    layers = []; sel = -1; history.length = 0; future.length = 0; lastSnap = null;
+    $('drop').hidden = true; $('stage').hidden = false;
+    applyZoom(); loadEditor(); syncPanel(true); render(); commit();
+  }
+  function loadFile(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => setBackground(im, file.name.replace(/\.[^.]+$/, ''));
+    im.src = url;
+  }
+  $('file').addEventListener('change', e => loadFile(e.target.files[0]));
+  $('file2').addEventListener('change', e => loadFile(e.target.files[0]));
+  const main = $('main');
+  main.addEventListener('dragover', e => { e.preventDefault(); $('drop').classList.add('over'); });
+  main.addEventListener('dragleave', () => $('drop').classList.remove('over'));
+  main.addEventListener('drop', e => { e.preventDefault(); $('drop').classList.remove('over'); loadFile(e.dataTransfer.files[0]); });
+  window.addEventListener('paste', e => {
+    if (document.activeElement === editor) return;
+    const item = [...((e.clipboardData || {}).items || [])].find(i => i.type.startsWith('image/'));
+    if (item) loadFile(item.getAsFile());
+  });
+
+  // blank canvas
+  const openBlank = () => $('blankDlg').showModal();
+  $('newBlank').addEventListener('click', openBlank); $('newBlank2').addEventListener('click', openBlank);
+  $('bPreset').addEventListener('change', e => { if (!e.target.value) return; const [w, h] = e.target.value.split('x'); $('bw').value = w; $('bh').value = h; });
+  $('blankDlg').addEventListener('close', () => {
+    if ($('blankDlg').returnValue !== 'ok') return;
+    const w = clamp(+$('bw').value || 1200, 16, 8000), h = clamp(+$('bh').value || 675, 16, 8000);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    if (!$('bt').checked) { const g = c.getContext('2d'); g.fillStyle = $('bc').value; g.fillRect(0, 0, w, h); }
+    setBackground(c, 'canvas');
+  });
+
+  // zoom
+  function applyZoom() {
+    const z = $('zoom').value;
+    if (z === 'fit') { cv.style.width = ''; cv.style.maxWidth = 'calc(100vw - 420px)'; cv.style.maxHeight = 'calc(100vh - 110px)'; cv.style.width = 'auto'; cv.style.height = 'auto';
+      if (window.innerWidth < 900) { cv.style.maxWidth = 'calc(100vw - 48px)'; cv.style.maxHeight = ''; } }
+    else { cv.style.maxWidth = 'none'; cv.style.maxHeight = 'none'; cv.style.width = (cv.width * +z) + 'px'; cv.style.height = (cv.height * +z) + 'px'; }
+    queueRender();
+  }
+  $('zoom').addEventListener('change', applyZoom); window.addEventListener('resize', applyZoom);
+
+  // ---------------------------------------------------------------- export & projects
+  $('download').addEventListener('click', () => {
+    if (!bg) return;
+    render(true);
+    const fmt = $('fmt').value; let src = cv;
+    if (fmt === 'jpeg') { src = document.createElement('canvas'); src.width = cv.width; src.height = cv.height; const g = src.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, src.width, src.height); g.drawImage(cv, 0, 0); }
+    src.toBlob(b => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+      a.download = `${fileName}-text.${fmt === 'jpeg' ? 'jpg' : fmt}`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    }, 'image/' + fmt, 0.95);
+    render();
+  });
+  $('saveProj').addEventListener('click', () => {
+    if (!bg) return;
+    const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(bg, 0, 0);
+    const data = { app: 'image-text-tool', version: 2, name: fileName, image: c.toDataURL('image/png'), layers: JSON.parse(snapshot()).layers };
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+    a.download = `${fileName}.itt.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  });
+  $('projFile').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(t => {
+      const d = JSON.parse(t); if (d.app !== 'image-text-tool') throw new Error('Not a project file');
+      const im = new Image();
+      im.onload = () => { setBackground(im, d.name || 'image'); layers = d.layers || []; sel = layers.length - 1; lastSnap = null; history.length = 0; commit(); loadEditor(); syncPanel(true); render(); };
+      im.src = d.image;
+    }).catch(() => alert('That file is not an Image Text Tool project.'));
+    e.target.value = '';
+  });
+
+  syncPanel(true); updateUndo();
+})();
+</script>
+</body>
+</html>

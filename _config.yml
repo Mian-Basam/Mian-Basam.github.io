@@ -26,3 +26,14 @@ exclude:
   - README.md
 
 excerpt_separator: "<!--more-->"
+
+# Project sites are served from folders. Jekyll skips names starting with _ unless listed.
+include:
+  - "_app-72b849fbd24ac258.js"
+  - "_app-7d307437aca18ad4.js"
+  - "_buildManifest.js"
+  - "_error-7ba65e1336b92748.js"
+  - "_error-cb2a52f75f2162e2.js"
+  - "_next"
+  - "_not-found"
+  - "_ssgManifest.js"
